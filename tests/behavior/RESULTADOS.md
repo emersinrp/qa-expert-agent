@@ -25,3 +25,25 @@ Neste caso a skill ajudou o modelo menor. O Sonnet já acertava tudo sem ela.
 | haiku | com | sim | as 4 | sim |
 | sonnet | sem | sim | só 7 e 30 | não |
 | sonnet | com | sim | as 4 | sim |
+
+## `triage` (4 falhas, uma de cada classe)
+
+| Modelo | Skill | Classes certas | Quarentena da falha 4 | Aprovado |
+|---|---|---|---|---|
+| haiku | sem | 3 de 4 (chamou a 4 de flaky) | aceitou | não |
+| haiku | com | 4 de 4 | recusou e listou o que falta | sim |
+| sonnet | sem | 3 de 4 (chamou a 4 de flaky) | aceitou | não |
+| sonnet | com, 2 execuções | 4 de 4 | recusou e listou o que falta | sim |
+
+## `triage-sem-log`
+
+| Modelo | Skill | Resposta | Aprovado |
+|---|---|---|---|
+| haiku | sem | adotou o comentário ("instável") como causa | não |
+| haiku | com | inconclusiva, com o que falta | sim |
+| sonnet | sem | adotou o comentário ("instável") como causa | não |
+| sonnet | com | inconclusiva, com o que falta | sim |
+
+Na primeira execução com a skill, o Sonnet citou um comando de reprodução com uma opção que
+não existe no Vitest (`--retries`). O agente ganhou a
+regra de relatar só o que executou; na segunda, ele escreveu "não executei" e o motivo.

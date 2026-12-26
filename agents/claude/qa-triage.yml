@@ -1,0 +1,5 @@
+name: qa-triage
+description: 'Descobre por que um teste ou uma execução do CI falhou ("o CI quebrou, o que houve?", "esse teste é flaky?"). Lê logs e commits, tenta reproduzir, classifica com evidência (bug do produto, defeito do teste, ambiente ou inconclusiva) e propõe o próximo passo. Não edita arquivos. Para corrigir o teste, use o qa-expert.'
+tools: Read, Grep, Glob, Bash, Skill
+model: inherit
+color: blue

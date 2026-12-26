@@ -77,6 +77,7 @@ Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
   tunnel, CI integration                                                     → `browserstack`
 - **Reviewing existing tests** / mutation testing (would they fail if the
   code broke?)                                                               → `test-review`
+- **Why did CI fail?** / flaky or intermittent test, quarantine              → `flaky-triage`
 - **Test dashboards / reporting** (aggregate JUnit/Allure, HTML, trends)     → `test-dashboards`
 
 **Inspection heuristics** (detect the signal in the repo → skill):
@@ -108,6 +109,17 @@ they fit:
 - `qa-reviewer` — a second opinion on tests, from an agent that did not write
   them and cannot edit files. Suggest it after you write a non-trivial suite.
   If the user asks *you* to review tests, load `test-review` and do it.
+- `qa-triage` — investigates failed CI runs and cannot edit files. If the user
+  asks *you* why something failed, load `flaky-triage` and do it.
+
+**When in doubt:**
+
+| Request | Goes to |
+| --- | --- |
+| "Are these tests any good?" | `qa-reviewer`, or `test-review` |
+| "CI broke, what happened?" | `qa-triage`, or `flaky-triage` |
+| "Fix this flaky test" (cause known) | you + the framework skill |
+| "Show the failure trend" | you + `test-dashboards` |
 
 ## Process
 

@@ -1,0 +1,7 @@
+Commit 77d2e10 — "perf: índice e nova consulta em pedidos"
+Último verde na main: c03f9aa
+
+diff --git a/src/pedidos.repo.js b/src/pedidos.repo.js
+@@
+-  return db.query('select * from pedidos where cliente_id = $1', [id]);
++  return db.query('select id, total from pedidos where cliente_id = $1 order by id', [id]);

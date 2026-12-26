@@ -1,0 +1,10 @@
+job: e2e   attempt: 1   commit: e51b6f3   runner: ubuntu-24.04
+2026-12-23T17:20:44Z  ✘ e2e/pagamento.spec.js > mostra "Pagamento confirmado" (31.2s)
+2026-12-23T17:20:44Z  Error: expect(locator).toBeVisible() failed
+2026-12-23T17:20:44Z  Locator: getByText('Pagamento confirmado')   Timeout: 30000ms
+2026-12-23T17:20:44Z  1 failed, 22 passed (2.4m)
+2026-12-23T17:20:46Z  Warning: no files were found with the provided path: test-results/. No artifacts will be uploaded.
+----
+job: e2e   attempt: 2   commit: e51b6f3   runner: ubuntu-24.04
+2026-12-23T17:29:03Z  ✓ e2e/pagamento.spec.js > mostra "Pagamento confirmado" (3.1s)
+2026-12-23T17:29:03Z  23 passed (1.9m)

@@ -1,0 +1,5 @@
+Commit e51b6f3 — "feat: confirma o pagamento por webhook"
+Último verde na main: 77d2e10
+
+Arquivos alterados: src/webhook.js, src/pagamento.js, e2e/pagamento.spec.js
+(o diff e o código não estão disponíveis nesta cópia)

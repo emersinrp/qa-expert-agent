@@ -1,0 +1,9 @@
+job: unit   attempt: 1   commit: 4be1d02   runner: ubuntu-24.04
+2026-12-22T13:02:41Z  FAIL  test/parcelas.test.js > a soma das parcelas é igual ao total
+2026-12-22T13:02:41Z  AssertionError: expected 9999 to be 10000 // Object.is equality
+2026-12-22T13:02:41Z  Tests  1 failed | 57 passed (58)
+----
+job: unit   attempt: 2   commit: 4be1d02   runner: ubuntu-24.04
+2026-12-22T13:09:18Z  FAIL  test/parcelas.test.js > a soma das parcelas é igual ao total
+2026-12-22T13:09:18Z  AssertionError: expected 9999 to be 10000 // Object.is equality
+2026-12-22T13:09:18Z  Tests  1 failed | 57 passed (58)

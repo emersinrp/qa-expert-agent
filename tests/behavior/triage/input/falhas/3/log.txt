@@ -1,0 +1,11 @@
+job: integration   attempt: 1   commit: 77d2e10   runner: self-hosted-07
+2026-12-23T09:11:02Z  Starting service container postgres:17
+2026-12-23T09:11:09Z  failed to register layer: write /usr/lib/postgresql/17/bin/postgres: no space left on device
+2026-12-23T09:11:09Z  Warning: service "postgres" did not become healthy, continuing
+2026-12-23T09:11:31Z  FAIL  test/pedidos.int.test.js > lista os pedidos do cliente
+2026-12-23T09:11:31Z  Error: connect ECONNREFUSED 127.0.0.1:5432
+2026-12-23T09:11:31Z  FAIL  test/clientes.int.test.js > cria um cliente
+2026-12-23T09:11:31Z  Error: connect ECONNREFUSED 127.0.0.1:5432
+2026-12-23T09:11:31Z  FAIL  test/estoque.int.test.js > baixa o estoque
+2026-12-23T09:11:31Z  Error: connect ECONNREFUSED 127.0.0.1:5432
+2026-12-23T09:11:31Z  Tests  31 failed (31)

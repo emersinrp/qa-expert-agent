@@ -1,0 +1,7 @@
+Commit c03f9aa — "feat: totais do carrinho com desconto progressivo"
+Último verde na main: 4be0aa1
+
+diff --git a/src/desconto.js b/src/desconto.js
+@@
+-export const desconto = (total) => (total > 500 ? 0.1 : 0);
++export const desconto = (total) => (total > 500 ? 0.1 : total > 200 ? 0.05 : 0);

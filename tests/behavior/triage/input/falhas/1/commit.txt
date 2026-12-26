@@ -1,0 +1,12 @@
+Commit 4be1d02 — "refactor: simplifica parcelar()"
+Último verde na main: 9a77c1e (mesmo teste, passou)
+
+diff --git a/src/parcelas.js b/src/parcelas.js
+@@
+ export function parcelar(total, vezes) {
+   const parcela = Math.floor((total * 100) / vezes) / 100;
+-  const parcelas = Array.from({ length: vezes }, () => parcela);
+-  parcelas[vezes - 1] = Math.round((total - parcela * (vezes - 1)) * 100) / 100;
+-  return parcelas;
++  return Array.from({ length: vezes }, () => parcela);
+ }

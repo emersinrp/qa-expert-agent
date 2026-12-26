@@ -16,6 +16,9 @@ class ReadOnlyAgents(unittest.TestCase):
     def test_reviewer_exists(self):
         self.assertIn("qa-reviewer", [p.stem for p in AGENTS])
 
+    def test_triage_exists(self):
+        self.assertIn("qa-triage", [p.stem for p in AGENTS])
+
     def test_opencode_denies_edit_and_delegation(self):
         for path in AGENTS:
             with self.subTest(path.stem):

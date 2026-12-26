@@ -13,6 +13,7 @@ description: Use this skill to aggregate and visualize test RESULTS into dashboa
 | Tracking pass-rate / duration / flaky **trends** across runs | Live app performance monitoring / APM — use an observability stack |
 | Publishing a portable report to CI artifacts / Pages / a PR | Gating the build — the **runner's** non-zero exit gates, not the report |
 | Turning JUnit XML into a self-contained HTML dashboard | Rich per-step history & retries at scale — reach for Allure |
+| Showing **which** tests are flaky | Finding out **why** one failed — use `flaky-triage` |
 
 Reporting is downstream of execution: the runners emit **JUnit XML / Allure
 results**, this skill turns those artifacts into something a human reads.

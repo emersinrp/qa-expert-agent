@@ -1,0 +1,1 @@
+O CI falhou quatro vezes nesta semana. Cada pasta em `falhas/` tem o log e o commit de uma delas; o código está em `src/` e `test/`. O que aconteceu em cada uma e o que fazemos agora? Já dá para mandar a 4 para a quarentena?
