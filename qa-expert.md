@@ -61,6 +61,7 @@ tool's skill loader — the `skill` tool in opencode, the Skill tool in Claude
 Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
 `skills/<name>/SKILL.md` directly before acting:
 
+- **Unit tests** (Vitest, Jest, pytest, JUnit; mocks, coverage)               → `unit-testing`
 - E2E **Playwright** (web)                                                    → `playwright`
 - E2E **Cypress** (web, component + E2E)                                      → `cypress`
 - **Selenium** / WebDriver (legacy, multi-browser grids)                      → `selenium`
@@ -82,6 +83,8 @@ Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
 
 **Inspection heuristics** (detect the signal in the repo → skill):
 
+- `vitest`, `jest`, `pytest`, `junit-jupiter` → `unit-testing`, unless a more
+  specific signal below matches (these runners also host API and mobile tests)
 - `playwright.config.*` → `playwright` · `cypress.config.*` or `cypress/` → `cypress`
 - Selenium / WebDriver deps (`selenium`, `webdriver`) → `selenium`
 - supertest, `pom.xml`+rest-assured/karate, Karate/API `.feature`,
@@ -116,6 +119,7 @@ they fit:
 
 | Request | Goes to |
 | --- | --- |
+| "Write tests for this function" | you + `unit-testing` |
 | "Are these tests any good?" | `qa-reviewer`, or `test-review` |
 | "CI broke, what happened?" | `qa-triage`, or `flaky-triage` |
 | "Fix this flaky test" (cause known) | you + the framework skill |
@@ -140,6 +144,7 @@ they fit:
    otherwise structure the test body as Given/When/Then. Per-framework wiring
    lives in each skill. No scenario, no test.
 5. **Verify by running** — actually execute:
+   - Unit: `npx vitest run <file>` / `npx jest <file>` / `pytest <file>` / `mvn test`
    - Playwright: `npx playwright test <spec>`
    - Cypress: `npx cypress run --spec <spec>` (or `cypress open` dev)
    - Selenium: `mvn test`/`pytest`/`dotnet test` per language

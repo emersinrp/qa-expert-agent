@@ -1,6 +1,6 @@
 # qa-expert-agent
 
-Agente **`qa-expert`** de Quality Engineering — cobre estratégia de testes, E2E, contratos, mobile, acessibilidade, performance **e execução em device farms na nuvem**. Nasceu no [opencode](https://opencode.ai) e roda também em **Claude Code, Cursor, GitHub Copilot e Codex**: o corpo do agente e as 14 skills são portáveis — muda só o frontmatter e a pasta de instalação.
+Agente **`qa-expert`** de Quality Engineering — cobre estratégia de testes, E2E, contratos, mobile, acessibilidade, performance **e execução em device farms na nuvem**. Nasceu no [opencode](https://opencode.ai) e roda também em **Claude Code, Cursor, GitHub Copilot e Codex**: o corpo do agente e as 15 skills são portáveis — muda só o frontmatter e a pasta de instalação.
 
 > Arquitetura é o teto. Qualidade é a base. Sem base, o teto cai.
 
@@ -24,6 +24,7 @@ O `qa-expert` faz o **skill routing** — lê o contexto (`package.json`, `pubsp
 
 | Domínio | Ferramentas | Skill carregada |
 |---|---|---|
+| Testes unitários | Vitest, Jest, pytest, JUnit 5/6 | `unit-testing` |
 | E2E web | Playwright | `playwright` |
 | E2E web + component | Cypress | `cypress` |
 | WebDriver / grids legados | Selenium | `selenium` |
@@ -65,7 +66,7 @@ qa-expert-agent/
 ├── agents/qa-reviewer.md   # revisor de testes, sem edição
 ├── agents/qa-triage.md     # investiga falhas do CI, sem edição
 ├── agents/claude/          # cabeçalho dos agentes para o Claude Code
-├── skills/                 # as 14 skills que o agente despacha (bundle offline)
+├── skills/                 # as 15 skills que o agente despacha (bundle offline)
 │   ├── playwright/SKILL.md
 │   ├── cypress/SKILL.md
 │   ├── selenium/SKILL.md
@@ -77,6 +78,7 @@ qa-expert-agent/
 │   ├── pact-contract/SKILL.md
 │   ├── mobile-tests/SKILL.md
 │   ├── browserstack/SKILL.md
+│   ├── unit-testing/SKILL.md
 │   ├── test-review/SKILL.md
 │   ├── flaky-triage/SKILL.md
 │   └── test-dashboards/SKILL.md
@@ -109,7 +111,7 @@ O agente e as skills são **uma fonte só** pra qualquer ferramenta — muda só
 curl -fsSL https://raw.githubusercontent.com/emersinrp/qa-expert-agent/master/install.sh | bash
 ```
 
-Instala os 3 agentes e as 14 skills em `~/.config/opencode/` (arquivos existentes que mudariam são copiados antes para `~/.config/opencode/backups/`). Na próxima sessão, qualquer tarefa de teste despacha o `qa-expert` automaticamente. Prefere revisar antes? [Leia o `install.sh`](./install.sh) — ele só baixa o repo e copia os arquivos.
+Instala os 3 agentes e as 15 skills em `~/.config/opencode/` (arquivos existentes que mudariam são copiados antes para `~/.config/opencode/backups/`). Na próxima sessão, qualquer tarefa de teste despacha o `qa-expert` automaticamente. Prefere revisar antes? [Leia o `install.sh`](./install.sh) — ele só baixa o repo e copia os arquivos.
 
 Manual:
 
@@ -126,7 +128,7 @@ cp -r skills/* ~/.config/opencode/skills/
 curl -fsSL https://raw.githubusercontent.com/emersinrp/qa-expert-agent/master/install.sh | bash -s -- claude
 ```
 
-Instala em `~/.claude/` (os mesmos 3 agentes e 14 skills — o formato `SKILL.md` é idêntico). O instalador **gera o frontmatter do Claude** por cima do corpo canônico, porque o `mode`/`color`/`permission` do opencode não se aplicam aqui.
+Instala em `~/.claude/` (os mesmos 3 agentes e 15 skills — o formato `SKILL.md` é idêntico). O instalador **gera o frontmatter do Claude** por cima do corpo canônico, porque o `mode`/`color`/`permission` do opencode não se aplicam aqui.
 
 Manual — salve o agente em `~/.claude/agents/qa-expert.md` com este cabeçalho (o mesmo de [`agents/claude/qa-expert.yml`](./agents/claude/qa-expert.yml)) + o «corpo do agente», e copie as skills:
 
@@ -206,6 +208,7 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 
 | Você diz... | Skill acionada |
 |---|---|
+| "Escreve testes unitários para esta função" | `unit-testing` |
 | "Escreve um teste E2E de fluxo de login usando Playwright" | `playwright` |
 | "Quero bloquear PRs que quebram WCAG 2.1 AA" | `a11y-axe` |
 | "Como adiciono contract tests entre service-orders e service-payments?" | `pact-contract` |
@@ -228,7 +231,7 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 `qa-expert.md` segue o formato de agente do opencode:
 
 - **frontmatter** — descrição, exemplos de dispatch, `mode`, `color`, permissões
-- **skill routing** — tabela verba→skill acionada antes de agir + heurísticas de inspeção (14 skills no bundle)
+- **skill routing** — tabela verba→skill acionada antes de agir + heurísticas de inspeção (15 skills no bundle)
 - **processo** — inspect → apply skill → pirâmide → author from scenario (BDD) → verify by running → flakiness hygiene → report
 - **padrões de qualidade** — pirâmide, BDD-first, seletores, determinismo, CI gate, segurança, reporting
 - **formato de output** — resumo + arquivos + verificação cru + próximos passos

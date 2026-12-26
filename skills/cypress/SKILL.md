@@ -11,7 +11,7 @@ description: Use this skill for Cypress work — E2E and component tests, `cy.in
 | --- | --- |
 | Already invested in Cypress; happy with its model | Need solid Safari/WebKit coverage (WebKit support is still experimental) — use Playwright |
 | Want an interactive `cypress open` dev loop for the QA team | Need cross-browser matrix on CI at the same run cost as Playwright |
-| Component tests live next to E2E tests for the React/Angular/Vue app | Pure unit tests (use Vitest/Jest) |
+| Component tests live next to E2E tests for the React/Angular/Vue app | Pure unit tests (use `unit-testing`) |
 
 ## Core stack & versions
 

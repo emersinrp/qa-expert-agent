@@ -9,7 +9,7 @@ description: Use this skill for Playwright Test Runner work (Node/TS/JS) — end
 
 | Use when | Do NOT use when |
 | --- | --- |
-| Modern E2E on web (any framework) | Component unit tests — use Vitest/Jest with @testing-library |
+| Modern E2E on web (any framework) | Component unit tests in jsdom — use `unit-testing` (Vitest/Jest) with @testing-library |
 | Cross-browser matrix (Chromium, Firefox, WebKit) in one run | Load testing — use k6/locust instead |
 | Visual regression + a11y in one crawl | Mobile native app (use mobile-tests skill) |
 

@@ -9,7 +9,7 @@ description: Use this skill for mobile E2E testing across stacks — Flutter `in
 
 | Use when | Do NOT use when |
 | --- | --- |
-| Mobile app E2E (Flutter, native iOS, React Native) | Pure widget/component unit tests (use flutter_test / XCTest / Jest + React Native Testing Library) |
+| Mobile app E2E (Flutter, native iOS, React Native) | Pure widget/component unit tests (use flutter_test / XCTest / Jest + React Native Testing Library; for Jest see `unit-testing`) |
 | Cross-platform flows in Maestro when a thin layer is enough | Performance tests (use Xcode Instruments / Flutter DevTools in profile mode) |
 | Store screenshots & release smoke tests | Web-based mobile viewport tests (use Playwright mobile viewports) |
 
