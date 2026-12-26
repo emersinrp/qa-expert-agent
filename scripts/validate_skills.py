@@ -183,15 +183,40 @@ def check_agent(name, text):
     return errors
 
 
-def check_catalog(skills, documents):
-    """Toda skill é roteada/documentada, e as contagens 'N skills' batem."""
+def check_claude_header(name, text):
+    """agents/claude/<name>.yml: vira o frontmatter do agente no Claude Code."""
+    path = f"agents/claude/{name}.yml"
+    try:
+        meta = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        return [f"{path}: {exc}"]
+    if not isinstance(meta, dict):
+        return [f"{path}: não é um mapa YAML"]
+    errors = []
+    if meta.get("name") != name:
+        errors.append(f"{path}: name '{meta.get('name')}' difere do arquivo")
+    if not meta.get("description"):
+        errors.append(f"{path}: description vazia")
+    return errors
+
+
+def check_pairs(agents, headers):
+    """Cada agente tem o seu cabeçalho do Claude, e vice-versa."""
+    return ([f"agents/claude/{a}.yml não existe" for a in agents if a not in headers]
+            + [f"agents/claude/{h}.yml não tem agente correspondente" for h in headers if h not in agents])
+
+
+def check_catalog(skills, documents, agents):
+    """Skills e agentes são roteados/documentados, e as contagens 'N skills'/'N agentes' batem."""
     errors = []
     for name in ("qa-expert.md", "README.md"):
         errors += [f"{name}: skill '{s}' não é citada" for s in skills if f"`{s}`" not in documents[name]]
+    errors += [f"README.md: agente '{a}' não é citado" for a in agents if f"`{a}`" not in documents["README.md"]]
     for name in ("README.md", "install.sh"):
-        for count in re.findall(r"\b(?:as|mesmas|\() ?(\d+) skills\b", documents[name]):
-            if int(count) != len(skills):
-                errors.append(f"{name}: diz '{count} skills', mas há {len(skills)}")
+        for articles, noun, total in (("as|mesmas", "skills", len(skills)), ("os|mesmos", "agentes", len(agents))):
+            for count in re.findall(rf"(?:\b(?:{articles}) |\()(\d+) {noun}\b", documents[name]):
+                if int(count) != total:
+                    errors.append(f"{name}: diz '{count} {noun}', mas há {total}")
     return errors
 
 
@@ -249,16 +274,24 @@ def main():
 
     skill_files = {p.parent.name: p.read_text(encoding="utf-8") for p in sorted(ROOT.glob("skills/*/SKILL.md"))}
     documents = {n: (ROOT / n).read_text(encoding="utf-8") for n in ("qa-expert.md", "README.md", "install.sh")}
+    agent_files = {p.stem: p for p in [ROOT / "qa-expert.md", *sorted(ROOT.glob("agents/*.md"))]}
+    agent_texts = {str(p.relative_to(ROOT)): p.read_text(encoding="utf-8") for p in agent_files.values()}
+    headers = {p.stem: p.read_text(encoding="utf-8") for p in sorted(ROOT.glob("agents/claude/*.yml"))}
     errors, warnings, counts = [], [], {}
 
     if not skill_files:
         errors.append("nenhuma skill encontrada em skills/*/SKILL.md")
     for directory, text in skill_files.items():
         errors += check_skill(directory, text)
-    errors += check_agent("qa-expert.md", documents["qa-expert.md"])
-    errors += check_catalog(list(skill_files), documents)
+    for name, text in agent_texts.items():
+        errors += check_agent(name, text)
+    for name, text in headers.items():
+        errors += check_claude_header(name, text)
+    errors += check_pairs(list(agent_files), list(headers))
+    errors += check_catalog(list(skill_files), documents, list(agent_files))
 
     pages = {k: v for k, v in documents.items() if k.endswith(".md")}
+    pages.update(agent_texts)
     pages.update({f"skills/{d}/SKILL.md": t for d, t in skill_files.items()})
     for name, text in pages.items():
         errors += check_syntax(name, text)
@@ -284,7 +317,7 @@ def main():
     for message in errors:
         print(f"ERRO: {message}")
     checked = "".join(f", {n} {kind}" for kind, n in counts.items())
-    print(f"{len(skill_files)} skills{checked}: {len(errors)} erro(s), {len(warnings)} aviso(s)")
+    print(f"{len(skill_files)} skills, {len(agent_files)} agente(s){checked}: {len(errors)} erro(s), {len(warnings)} aviso(s)")
     return 1 if errors else 0
 
 

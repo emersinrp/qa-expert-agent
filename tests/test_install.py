@@ -1,5 +1,6 @@
 """Roda o install.sh a partir do checkout local, em pastas temporárias."""
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -17,10 +18,13 @@ class Install(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.config = Path(tmp.name) / "config"
 
-    def install(self, target):
-        env = {**os.environ, "QA_EXPERT_SOURCE": str(ROOT),
+    def run_installer(self, target, source=ROOT):
+        env = {**os.environ, "QA_EXPERT_SOURCE": str(source),
                "OPENCODE_CONFIG_DIR": str(self.config), "CLAUDE_CONFIG_DIR": str(self.config)}
-        run = subprocess.run(["bash", str(ROOT / "install.sh"), target], env=env, text=True, capture_output=True)
+        return subprocess.run(["bash", str(ROOT / "install.sh"), target], env=env, text=True, capture_output=True)
+
+    def install(self, target):
+        run = self.run_installer(target)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         return run.stdout
 
@@ -69,6 +73,33 @@ class Install(unittest.TestCase):
         self.assertIn("backup", output)
         saved = next(self.config.glob("backups/*/skills/cypress/SKILL.md"))
         self.assertEqual(saved.read_text(), "minha versão")
+
+    def copy_of_repo(self):
+        source = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        shutil.copy(ROOT / "qa-expert.md", source)
+        for folder in ("skills", "agents"):
+            shutil.copytree(ROOT / folder, source / folder)
+        return source
+
+    def test_missing_claude_header_aborts_before_writing(self):
+        source = self.copy_of_repo()
+        (source / "agents/claude/qa-expert.yml").unlink()
+        run = self.run_installer("claude", source)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("agents/claude/qa-expert.yml", run.stderr)
+        self.assertFalse(self.config.exists())
+
+    def test_every_agent_is_installed(self):
+        source = self.copy_of_repo()
+        (source / "agents/extra.md").write_text("---\ndescription: x\nmode: subagent\n---\n\nCorpo.\n")
+        (source / "agents/claude/extra.yml").write_text("name: extra\ndescription: para o Claude\n")
+        self.assertEqual(self.run_installer("opencode", source).returncode, 0)
+        installed = self.config / "agents/extra.md"
+        self.assertEqual(installed.read_text(), (source / "agents/extra.md").read_text())
+        self.assertEqual(self.run_installer("claude", source).returncode, 0)
+        self.assertEqual(installed.read_text(), "---\nname: extra\ndescription: para o Claude\n---\n\nCorpo.\n")
+        self.assertEqual(sorted(p.name for p in (self.config / "agents").iterdir()),
+                         sorted(["qa-expert.md", "extra.md"] + [p.name for p in ROOT.glob("agents/*.md")]))
 
     def test_unrelated_skills_are_untouched(self):
         other = self.config / "skills/minha-skill/SKILL.md"

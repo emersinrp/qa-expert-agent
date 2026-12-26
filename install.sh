@@ -75,6 +75,18 @@ else
 fi
 [ -n "$SRC" ] && [ -f "$SRC/qa-expert.md" ] || die "pacote inválido: qa-expert.md não encontrado."
 
+# Agentes: o principal na raiz + os de agents/. Confere o pacote inteiro antes de
+# gravar qualquer coisa, para nunca deixar uma instalação pela metade.
+AGENT_FILES=()
+for file in "$SRC/qa-expert.md" "$SRC"/agents/*.md; do
+  [ -f "$file" ] || continue
+  name="$(basename "$file" .md)"
+  if [ "$TARGET" = "claude" ] && [ ! -f "$SRC/agents/claude/$name.yml" ]; then
+    die "pacote inválido: agents/claude/$name.yml não encontrado."
+  fi
+  AGENT_FILES+=("$file")
+done
+
 # Copia $1 para <config>/$2. Se já existir um arquivo diferente no destino
 # (versão anterior ou customizada), guarda uma cópia antes. O backup fica fora
 # de agents/ e skills/ para não ser carregado como um agente ou skill a mais.
@@ -90,35 +102,29 @@ install_file() {
   cp "$from" "$to"
 }
 
-# instala agente
-AGENT="$SRC/qa-expert.md"
-if [ "$TARGET" = "claude" ]; then
-  # Claude Code exige frontmatter com `name`/`description` (o `mode`/`color`/
-  # `permission` do opencode não se aplicam). O corpo do agente é idêntico ao
-  # do opencode — só trocamos o cabeçalho YAML na hora de instalar, mantendo o
-  # repo com uma fonte única.
-  AGENT="$TMP/qa-expert.md"
-  {
-    cat <<'FM'
----
-name: qa-expert
-description: >-
-  Quality Engineering specialist — test strategy, E2E, API, contract, mobile,
-  accessibility, and performance testing, plus test result dashboards. Use for
-  writing/maintaining tests, choosing a framework, debugging a flaky test,
-  designing a test pyramid, wiring tests into CI, or reporting results. Covers
-  playwright, cypress, selenium, API testing (supertest/REST-assured/pytest),
-  k6, locust, jmeter, axe-core, pact, mobile E2E
-  (xcuitest/detox/flutter/maestro), browserstack, and JUnit/Allure reports.
-model: inherit
----
-FM
-    # corpo = tudo depois do primeiro bloco de frontmatter YAML do arquivo canônico
-    awk 'fm>=2{print; next} /^---[[:space:]]*$/{fm++}' "$SRC/qa-expert.md"
-  } > "$AGENT"
+# instala agentes
+for file in "${AGENT_FILES[@]}"; do
+  name="$(basename "$file" .md)"
+  if [ "$TARGET" = "claude" ]; then
+    # Claude Code exige `name`/`description` no frontmatter, e o `mode`/`color`/
+    # `permission` do opencode não se aplicam. O corpo é o mesmo: só o cabeçalho
+    # muda, vindo de agents/claude/<nome>.yml.
+    {
+      echo "---"
+      cat "$SRC/agents/claude/$name.yml"
+      echo "---"
+      # corpo = tudo depois do primeiro bloco de frontmatter
+      awk 'fm>=2{print; next} /^---[[:space:]]*$/{fm++}' "$file"
+    } > "$TMP/$name.md"
+    file="$TMP/$name.md"
+  fi
+  install_file "$file" "agents/$name.md"
+done
+if [ "${#AGENT_FILES[@]}" -eq 1 ]; then
+  ok "agente instalado em ${AGENTS_DIR}/qa-expert.md"
+else
+  ok "${#AGENT_FILES[@]} agentes instalados em ${AGENTS_DIR}/"
 fi
-install_file "$AGENT" "agents/qa-expert.md"
-ok "agente instalado em ${AGENTS_DIR}/qa-expert.md"
 
 # instala skills
 while IFS= read -r file; do

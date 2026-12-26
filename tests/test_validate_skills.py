@@ -42,11 +42,35 @@ class Agent(unittest.TestCase):
         self.assertIn("sem frontmatter", v.check_agent("a.md", "# x\n")[0])
 
 
+class ClaudeHeader(unittest.TestCase):
+    def test_valid(self):
+        self.assertEqual(v.check_claude_header("a", "name: a\ndescription: x\n"), [])
+
+    def test_name_and_description(self):
+        self.assertIn("difere", v.check_claude_header("a", "name: b\ndescription: x\n")[0])
+        self.assertIn("vazia", v.check_claude_header("a", "name: a\n")[0])
+        self.assertIn("agents/claude/a.yml", v.check_claude_header("a", "name: [x\n")[0])
+
+    def test_agents_and_headers_must_pair(self):
+        self.assertEqual(v.check_pairs(["a"], ["a"]), [])
+        self.assertEqual(v.check_pairs(["a"], ["b"]), [
+            "agents/claude/a.yml não existe", "agents/claude/b.yml não tem agente correspondente"])
+
+
 class Catalog(unittest.TestCase):
     def test_unrouted_skill_and_wrong_count(self):
         docs = {"qa-expert.md": "`a`", "README.md": "`a` `b` as 3 skills", "install.sh": "as 2 skills"}
-        self.assertEqual(v.check_catalog(["a", "b"], docs), [
+        self.assertEqual(v.check_catalog(["a", "b"], docs, []), [
             "qa-expert.md: skill 'b' não é citada", "README.md: diz '3 skills', mas há 2"])
+
+    def test_count_in_parentheses_is_checked(self):
+        docs = {"qa-expert.md": "`a`", "README.md": "`a` heurísticas (12 skills no bundle)", "install.sh": ""}
+        self.assertEqual(v.check_catalog(["a"], docs, []), ["README.md: diz '12 skills', mas há 1"])
+
+    def test_uncited_agent_and_wrong_agent_count(self):
+        docs = {"qa-expert.md": "`a`", "README.md": "`a` `x` os 3 agentes; framework com 19 agentes", "install.sh": ""}
+        self.assertEqual(v.check_catalog(["a"], docs, ["x", "y"]), [
+            "README.md: agente 'y' não é citado", "README.md: diz '3 agentes', mas há 2"])
 
 
 class Syntax(unittest.TestCase):

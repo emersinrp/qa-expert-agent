@@ -50,6 +50,7 @@ O `qa-expert` faz o **skill routing** — lê o contexto (`package.json`, `pubsp
 ```
 qa-expert-agent/
 ├── qa-expert.md            # o agente (frontmatter + skill routing + processo + padrões)
+├── agents/claude/          # cabeçalho dos agentes para o Claude Code
 ├── skills/                 # as 12 skills que o agente despacha (bundle offline)
 │   ├── playwright/SKILL.md
 │   ├── cypress/SKILL.md
@@ -110,7 +111,7 @@ curl -fsSL https://raw.githubusercontent.com/emersinrp/qa-expert-agent/master/in
 
 Instala em `~/.claude/` (agente + as mesmas 12 skills — o formato `SKILL.md` é idêntico). O instalador **gera o frontmatter do Claude** por cima do corpo canônico, porque o `mode`/`color`/`permission` do opencode não se aplicam aqui.
 
-Manual — salve o agente em `~/.claude/agents/qa-expert.md` com este cabeçalho + o «corpo do agente», e copie as skills:
+Manual — salve o agente em `~/.claude/agents/qa-expert.md` com este cabeçalho (o mesmo de [`agents/claude/qa-expert.yml`](./agents/claude/qa-expert.yml)) + o «corpo do agente», e copie as skills:
 
 ```markdown
 ---
