@@ -1,6 +1,6 @@
 # qa-expert-agent
 
-Agente **`qa-expert`** de Quality Engineering — cobre estratégia de testes, E2E, contratos, mobile, acessibilidade, performance **e execução em device farms na nuvem**. Nasceu no [opencode](https://opencode.ai) e roda também em **Claude Code, Cursor, GitHub Copilot e Codex**: o corpo do agente e as 12 skills são portáveis — muda só o frontmatter e a pasta de instalação.
+Agente **`qa-expert`** de Quality Engineering — cobre estratégia de testes, E2E, contratos, mobile, acessibilidade, performance **e execução em device farms na nuvem**. Nasceu no [opencode](https://opencode.ai) e roda também em **Claude Code, Cursor, GitHub Copilot e Codex**: o corpo do agente e as 13 skills são portáveis — muda só o frontmatter e a pasta de instalação.
 
 > Arquitetura é o teto. Qualidade é a base. Sem base, o teto cai.
 
@@ -9,6 +9,15 @@ Agente **`qa-expert`** de Quality Engineering — cobre estratégia de testes, E
 Subagentes genéricos tendem a "improvisar" quando a tarefa é teste: misturam Playwright em projeto Cypress, escrevem `setTimeout` em vez de auto-wait, mascaram flaky com `retries: 3`. O `qa-expert` foi desenhado contra isso: ele **inspecta antes de agir**, respeita a stack que já existe no projeto e segue skills com checklists reais (não vibes).
 
 ## O que ele cobre
+
+São os 2 agentes abaixo, mais as skills:
+
+| Agente | O que faz | Edita arquivos? |
+|---|---|---|
+| `qa-expert` | Planeja, escreve, corrige e roda testes | Sim, com confirmação |
+| `qa-reviewer` | Revisa testes que não escreveu: eles falhariam se o código quebrasse? | Não |
+
+O `qa-reviewer` não tem ferramenta de edição nem aciona outros agentes, mas mantém o terminal para rodar os testes. **Um comando de terminal ainda pode alterar arquivos:** a proteção é a confirmação de cada comando no opencode, a permissão configurada no Claude Code e a instrução no próprio agente.
 
 O `qa-expert` faz o **skill routing** — lê o contexto (`package.json`, `pubspec.yaml`, `pom.xml`, CI, folder de testes, padrão de seletores) e carrega automaticamente a skill certa:
 
@@ -25,6 +34,7 @@ O `qa-expert` faz o **skill routing** — lê o contexto (`package.json`, `pubsp
 | Contract tests / consumer-driven | Pact | `pact-contract` |
 | Mobile E2E | XCUITest (iOS), Detox (RN), `integration_test` (Flutter), Maestro | `mobile-tests` |
 | **Device farm na nuvem** | **BrowserStack App Automate / App Live / Local tunnel** | **`browserstack`** |
+| Revisão de testes / mutation testing | StrykerJS, mutmut, PIT, Stryker.NET | `test-review` |
 | Dashboards / relatórios de teste | JUnit→HTML (gerador embutido), Allure, k6→Grafana | `test-dashboards` |
 
 ## Princípios que ele segue
@@ -49,9 +59,10 @@ O `qa-expert` faz o **skill routing** — lê o contexto (`package.json`, `pubsp
 
 ```
 qa-expert-agent/
-├── qa-expert.md            # o agente (frontmatter + skill routing + processo + padrões)
+├── qa-expert.md            # o agente principal (frontmatter + skill routing + processo + padrões)
+├── agents/qa-reviewer.md   # revisor de testes, sem edição
 ├── agents/claude/          # cabeçalho dos agentes para o Claude Code
-├── skills/                 # as 12 skills que o agente despacha (bundle offline)
+├── skills/                 # as 13 skills que o agente despacha (bundle offline)
 │   ├── playwright/SKILL.md
 │   ├── cypress/SKILL.md
 │   ├── selenium/SKILL.md
@@ -63,10 +74,12 @@ qa-expert-agent/
 │   ├── pact-contract/SKILL.md
 │   ├── mobile-tests/SKILL.md
 │   ├── browserstack/SKILL.md
+│   ├── test-review/SKILL.md
 │   └── test-dashboards/SKILL.md
 ├── install.sh              # instalador (one-liner)
 ├── scripts/validate_skills.py   # valida skills, pacotes e links (roda no CI)
-├── tests/                  # testes do instalador, do validador e do gerador de dashboard
+├── tests/                  # testes do instalador, do validador, dos agentes e do dashboard
+│   └── behavior/           # casos com modelo real, fora do CI
 ├── CHANGELOG.md
 ├── LICENSE                 # MIT
 ├── README.md
@@ -92,14 +105,14 @@ O agente e as skills são **uma fonte só** pra qualquer ferramenta — muda só
 curl -fsSL https://raw.githubusercontent.com/emersinrp/qa-expert-agent/master/install.sh | bash
 ```
 
-Instala o agente `qa-expert` e as 12 skills em `~/.config/opencode/` (arquivos existentes que mudariam são copiados antes para `~/.config/opencode/backups/`). Na próxima sessão, qualquer tarefa de teste despacha o `qa-expert` automaticamente. Prefere revisar antes? [Leia o `install.sh`](./install.sh) — ele só baixa o repo e copia os arquivos.
+Instala os 2 agentes e as 13 skills em `~/.config/opencode/` (arquivos existentes que mudariam são copiados antes para `~/.config/opencode/backups/`). Na próxima sessão, qualquer tarefa de teste despacha o `qa-expert` automaticamente. Prefere revisar antes? [Leia o `install.sh`](./install.sh) — ele só baixa o repo e copia os arquivos.
 
 Manual:
 
 ```bash
 git clone https://github.com/emersinrp/qa-expert-agent.git && cd qa-expert-agent
 mkdir -p ~/.config/opencode/agents ~/.config/opencode/skills
-cp qa-expert.md ~/.config/opencode/agents/qa-expert.md
+cp qa-expert.md agents/*.md ~/.config/opencode/agents/
 cp -r skills/* ~/.config/opencode/skills/
 ```
 
@@ -109,7 +122,7 @@ cp -r skills/* ~/.config/opencode/skills/
 curl -fsSL https://raw.githubusercontent.com/emersinrp/qa-expert-agent/master/install.sh | bash -s -- claude
 ```
 
-Instala em `~/.claude/` (agente + as mesmas 12 skills — o formato `SKILL.md` é idêntico). O instalador **gera o frontmatter do Claude** por cima do corpo canônico, porque o `mode`/`color`/`permission` do opencode não se aplicam aqui.
+Instala em `~/.claude/` (os mesmos 2 agentes e 13 skills — o formato `SKILL.md` é idêntico). O instalador **gera o frontmatter do Claude** por cima do corpo canônico, porque o `mode`/`color`/`permission` do opencode não se aplicam aqui.
 
 Manual — salve o agente em `~/.claude/agents/qa-expert.md` com este cabeçalho (o mesmo de [`agents/claude/qa-expert.yml`](./agents/claude/qa-expert.yml)) + o «corpo do agente», e copie as skills:
 
@@ -130,9 +143,15 @@ model: inherit
 «corpo do agente»
 ```
 
+Para o `qa-reviewer`, repita com [`agents/claude/qa-reviewer.yml`](./agents/claude/qa-reviewer.yml) e o corpo de [`agents/qa-reviewer.md`](./agents/qa-reviewer.md).
+
 ```bash
 mkdir -p ~/.claude/skills && cp -r skills/* ~/.claude/skills/
 ```
+
+### Cursor, Copilot e Codex
+
+Nestas ferramentas só o `qa-expert` é instalado. A revisão continua disponível: peça para usar a skill `test-review`.
 
 ### Cursor
 
@@ -189,6 +208,7 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 | "Escreve testes de API do endpoint /orders — status, schema e casos de erro" | `api-testing` |
 | "Preciso fazer load test da API. k6 ou Locust?" | `tests-back-performance-k6` / `locust` |
 | "Como rodo meus testes XCUITest no BrowserStack em 10 iPhones reais via CI?" | `browserstack` |
+| "Estes testes são bons? Revisa os testes deste PR" | `test-review` (agente `qa-reviewer`) |
 | "Gera um dashboard HTML dos resultados (JUnit) com tendência de pass-rate" | `test-dashboards` |
 
 ## Stack do agente
@@ -203,7 +223,7 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 `qa-expert.md` segue o formato de agente do opencode:
 
 - **frontmatter** — descrição, exemplos de dispatch, `mode`, `color`, permissões
-- **skill routing** — tabela verba→skill acionada antes de agir + heurísticas de inspeção (12 skills no bundle)
+- **skill routing** — tabela verba→skill acionada antes de agir + heurísticas de inspeção (13 skills no bundle)
 - **processo** — inspect → apply skill → pirâmide → author from scenario (BDD) → verify by running → flakiness hygiene → report
 - **padrões de qualidade** — pirâmide, BDD-first, seletores, determinismo, CI gate, segurança, reporting
 - **formato de output** — resumo + arquivos + verificação cru + próximos passos

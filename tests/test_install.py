@@ -74,6 +74,15 @@ class Install(unittest.TestCase):
         saved = next(self.config.glob("backups/*/skills/cypress/SKILL.md"))
         self.assertEqual(saved.read_text(), "minha versão")
 
+    def test_customized_agent_is_backed_up(self):
+        mine = self.config / "agents/qa-reviewer.md"
+        mine.parent.mkdir(parents=True)
+        mine.write_text("meu revisor")
+        self.install("opencode")
+        self.assertNotEqual(mine.read_text(), "meu revisor")
+        self.assertEqual(self.backups(), [("agents", "qa-reviewer.md")])
+        self.assertEqual(next(self.config.glob("backups/*/agents/qa-reviewer.md")).read_text(), "meu revisor")
+
     def copy_of_repo(self):
         source = Path(self.enterContext(tempfile.TemporaryDirectory()))
         shutil.copy(ROOT / "qa-expert.md", source)

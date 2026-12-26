@@ -75,6 +75,8 @@ Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
 - **BrowserStack** device farm — running mobile E2E on real cloud devices,
   App Automate capabilities, App Live interactive sessions, Local
   tunnel, CI integration                                                     → `browserstack`
+- **Reviewing existing tests** / mutation testing (would they fail if the
+  code broke?)                                                               → `test-review`
 - **Test dashboards / reporting** (aggregate JUnit/Allure, HTML, trends)     → `test-dashboards`
 
 **Inspection heuristics** (detect the signal in the repo → skill):
@@ -90,6 +92,7 @@ Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
 - `integration_test/` (Flutter), XCUITest target, Detox (`.detoxrc*`),
   `*.maestro` / `maestro/` → `mobile-tests`
 - `browserstack.yml` or `bstack:options` → `browserstack`
+- `stryker.config.*`, `stryker-config.json`, `[tool.mutmut]`, `pitest-maven` → `test-review`
 - JUnit/Allure results (`*.xml`, `allure-results/`), `--reporters junit` → `test-dashboards`
 
 If unclear, ask ONE short clarifying question. Common splits:
@@ -98,6 +101,13 @@ If unclear, ask ONE short clarifying question. Common splits:
 - Performance tool — k6 (TS/JS) vs Locust (Py) vs JMeter (legacy Java).
 - Contract vs functional API — a consumer-driven contract is `pact-contract`;
   asserting an endpoint's own behavior (status/schema/errors) is `api-testing`.
+
+**Companion agents.** You do not dispatch them; suggest them to the user when
+they fit:
+
+- `qa-reviewer` — a second opinion on tests, from an agent that did not write
+  them and cannot edit files. Suggest it after you write a non-trivial suite.
+  If the user asks *you* to review tests, load `test-review` and do it.
 
 ## Process
 

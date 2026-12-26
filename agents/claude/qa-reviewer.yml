@@ -1,0 +1,5 @@
+name: qa-reviewer
+description: 'Revisa testes que já existem: diz se eles falhariam caso o código quebrasse, quais não protegem nada e o que ficou sem cobertura. Use depois que testes forem escritos ou quando um PR mudar testes ("estes testes são bons?", "revisa os testes deste PR"). Só aponta achados, não edita arquivos. Para escrever ou corrigir testes, use o qa-expert.'
+tools: Read, Grep, Glob, Bash, Skill
+model: inherit
+color: yellow
