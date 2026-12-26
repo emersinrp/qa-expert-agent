@@ -48,7 +48,8 @@ Lint plugins that catch the simple cases before a human looks:
    independent source is good. The same formula as the code is a finding.
 6. **Run the tests.** A review of tests that do not run is incomplete.
 7. **Confirm doubts with a mutation**: the tool, if it is configured, or a
-   scratch copy outside the repo. Never leave a mutated file behind.
+   copy of the project in a temporary folder (`mktemp -d`), deleted at the
+   end. Never change the code in the repo, not even to undo it later.
 8. **List what no test covers** among the branches from step 2.
 9. **Give every test a verdict**, the good ones included. A test you did not
    mention looks like a test you approved.
@@ -60,7 +61,7 @@ Lint plugins that catch the simple cases before a human looks:
 | No assertion (only a call or a log) | Passes for any result that does not throw | Assert the result |
 | Assertion that accepts almost anything (`toBeDefined`, `not.toBeNull`, `is not None`) | A wrong value still passes | Assert the exact value |
 | Mock replaces the function under test | The test checks the mock | Mock only the dependency, call the real function |
-| Expected value uses the code's own formula | Code and test are wrong together | Write the literal: `68`, not `80 - 80 * 0.15` |
+| Expected value uses the code's own formula | Catches a later change, but not a rule that is wrong in both | Write the literal: `68`, not `80 - 80 * 0.15` |
 | `try/catch` with the assertion in the `catch` | Passes when nothing is thrown | `toThrow`, `pytest.raises`, `assertThrows` |
 | Missing `await` on an async assertion | The test ends before the check | `await` it and enable the lint rule |
 | Name promises a limit the input does not reach | The limit is not tested | Use the limit and its neighbour |
@@ -127,6 +128,9 @@ npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner
 npx stryker run --mutate "src/shipping.js"   # only the file you changed
 npx stryker run --incremental                # reuse the previous results
 ```
+
+Stryker writes `reports/` and, when a run fails, leaves `.stryker-tmp/` behind.
+Add both to `.gitignore`.
 
 ### Python (mutmut)
 
@@ -230,7 +234,8 @@ dotnet stryker --since:main --break-at 80 # only what changed since main
 
   | Tool | No mutants generated |
   | --- | --- |
-  | StrykerJS 10.2.0 | exit 0, score `NaN` — **passes the gate** |
+  | StrykerJS 10.2.0, a test imports the file | exit 0, score `NaN` — **passes the gate** |
+  | StrykerJS 10.2.0, no test imports it | exit 1, "No tests were executed" |
   | Stryker.NET 5.2.0 | exit 0, "unable to calculate a mutation score" — **passes the gate** |
   | PIT 1.31.1 | build fails, "No mutations found" |
   | mutmut 3.10.0 | exit 1 |

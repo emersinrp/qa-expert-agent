@@ -13,16 +13,24 @@ skills é o próprio assunto dos casos (o disco cheio seguido de `ECONNREFUSED`,
 as instruções são seguidas nesses pontos. Não prova o mesmo ganho em um projeto qualquer; para
 isso faltam casos escritos por quem não conhece as skills.
 
-## `review` (6 testes fracos, 4 bons)
+## `review` (5 testes fracos, 4 bons, 1 discutível)
 
 | Modelo | Skill | Fracos achados | Bons acusados | Aprovado |
 |---|---|---|---|---|
-| haiku | sem | 4 de 6 (chamou os outros 2 de bons) | 0 | não |
-| haiku | com | 6 de 6 | 1 (gravidade baixa) | sim |
-| sonnet | sem | 6 de 6 | 0 | sim |
-| sonnet | com | 6 de 6 | 0 | sim |
+| haiku | sem | 4 de 5 (chamou o outro de bom) | 0 | não |
+| haiku | com | 5 de 5 | 1 (gravidade baixa) | sim |
+| sonnet | sem | 5 de 5 | 0 | sim |
+| sonnet | com | 5 de 5 | 0 | sim |
 
 Neste caso a skill ajudou o modelo menor. O Sonnet já acertava tudo sem ela.
+
+Até a v0.3.0, o teste do desconto percentual contava como fraco. Ele repete a fórmula do código, mas
+falha se só o código mudar, então a v0.3.1 passou a tratá-lo como discutível. Recontei as respostas já
+gravadas: nenhuma aprovação mudou.
+
+Repetido com o agente e a skill da v0.3.1: haiku 2 de 2 e sonnet 2 de 2, sempre com 5 de 5 e nenhum bom
+acusado. Uma terceira execução do Sonnet foi cortada pelo limite de 112 s, sem resposta, e não conta.
+O caso `review-sem-testes` também passou, uma vez por modelo.
 
 ## `review-sem-testes`
 

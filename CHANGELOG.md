@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.3.1] - não lançada
+
+Corrige os achados menores da revisão da v0.3.0.
+
+### Corrigido
+
+- **install.sh**: um pacote sem `skills/` é recusado antes de gravar qualquer arquivo. Antes, os agentes já tinham sido instalados quando o erro aparecia, e uma pasta vazia terminava com sucesso.
+- **install.sh**: um cabeçalho do Claude sem quebra de linha no fim não gera mais um agente inválido. Os cabeçalhos publicados não tinham o problema.
+- **install.sh**: o texto inicial mostra quantos agentes e skills serão instalados, em vez de falar em um agente só.
+- **qa-reviewer** e **test-review**: não se contradizem mais sobre testar uma mutação à mão. Ela é feita só em uma cópia temporária, nunca no repositório.
+- **test-review**: sem mutantes, o StrykerJS só passa no gate quando algum teste importa o arquivo; caso contrário, sai com erro. A skill também avisa das pastas `reports/` e `.stryker-tmp/`.
+- **unit-testing**: diz quais versões do Surefire terminam com sucesso sem rodar nenhum teste: a 2.12.4 com qualquer JUnit 5 ou 6, e a 2.22.2 a partir do JUnit 5.12.
+- **qa-expert**: a quarentena exige ticket, responsável, causa e prazo de até duas semanas, como na `flaky-triage`. O `qa-reviewer` e o `qa-triage` só são sugeridos no opencode e no Claude Code, onde são instalados.
+- Gabarito do caso `review`: um teste que contava como fraco passou a ser discutível. Nenhuma aprovação mudou.
+
 ## [0.3.0] - 2026-12-26
 
 Dois agentes e quatro skills novas. Quem já usa o `qa-expert` precisa rodar o instalador de novo para recebê-los.

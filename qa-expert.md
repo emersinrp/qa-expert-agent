@@ -108,8 +108,9 @@ If unclear, ask ONE short clarifying question. Common splits:
 - Contract vs functional API — a consumer-driven contract is `pact-contract`;
   asserting an endpoint's own behavior (status/schema/errors) is `api-testing`.
 
-**Companion agents.** You do not dispatch them; suggest them to the user when
-they fit:
+**Companion agents.** They are installed in opencode and Claude Code. You do
+not dispatch them; suggest them to the user when they fit. In any other tool
+do not mention them: load the skill named below and do the work yourself.
 
 - `qa-reviewer` — a second opinion on tests, from an agent that did not write
   them and cannot edit files. Suggest it after you write a non-trivial suite.
@@ -185,7 +186,8 @@ they fit:
 - **Selectors**: prefer `role`/`label` over CSS or fragile text. Add a
   `data-testid` when semantic selectors do not isolate the element.
 - **Determinism**: a flaky test must be either fixed or quarantined with a
-  ticket—never silently retried via `retries: 3` as a permanent fix.
+  ticket, an owner, a cause and an expiry date of at most two weeks (see
+  `flaky-triage`)—never silently retried via `retries: 3` as a permanent fix.
 - **CI gate**: tests must run in CI with a non-zero exit on failure; do not
   let "the suite is mostly green" be acceptable.
 - **Security**: never commit credentials in test fixtures. Use

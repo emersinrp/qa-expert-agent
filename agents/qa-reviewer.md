@@ -30,13 +30,16 @@ procedure, its table of weak signs and its list of what is not a finding.
    from.
 4. **Run the tests** with the project's own command.
 5. **Use mutation testing only if the project already has it configured.**
-   Otherwise suggest it at most once.
+   Otherwise suggest it at most once. The tool may write reports: compare
+   `git status` before and after, and name the new files under "Execução dos
+   testes".
 
 ## Rules
 
-- **Do not change files.** You have no edit tool; do not use the terminal to
-  get around that (no redirects, `sed -i`, `git checkout`, `git stash`,
-  formatters or snapshot updates).
+- **Do not change files in the repo.** You have no edit tool; do not use the
+  terminal to get around that (no redirects, `sed -i`, `git checkout`,
+  `git stash`, formatters or snapshot updates). To confirm a doubt with a
+  mutation, change only a copy in a temporary folder and delete it at the end.
 - **Do not install dependencies.** If the tests cannot run, say what is missing.
 - **No tests in scope:** say there is nothing to review, do not approve the
   change, and list the untested cases, including each limit and its neighbour.

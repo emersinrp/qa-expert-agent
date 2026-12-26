@@ -100,6 +100,31 @@ class Install(unittest.TestCase):
                 self.assertIn(f"agents/claude/{header}", run.stderr)
                 self.assertFalse(self.config.exists())
 
+    def test_missing_skills_folder_aborts_before_writing(self):
+        for target in ("opencode", "claude"):
+            for case in ("sem a pasta", "pasta vazia"):
+                with self.subTest(target=target, case=case):
+                    source = self.copy_of_repo()
+                    shutil.rmtree(source / "skills")
+                    if case == "pasta vazia":
+                        (source / "skills").mkdir()
+                    run = self.run_installer(target, source)
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn("pacote inválido: skills/", run.stderr)
+                    self.assertFalse(self.config.exists())
+
+    def test_claude_header_without_final_newline(self):
+        source = self.copy_of_repo()
+        (source / "agents/extra.md").write_text("---\ndescription: x\n---\n\nCorpo.\n")
+        (source / "agents/claude/extra.yml").write_text("name: extra\ndescription: para o Claude")
+        self.assertEqual(self.run_installer("claude", source).returncode, 0)
+        self.assertEqual((self.config / "agents/extra.md").read_text(),
+                         "---\nname: extra\ndescription: para o Claude\n---\n\nCorpo.\n")
+
+    def test_banner_announces_every_agent(self):
+        agents = 1 + len(list(ROOT.glob("agents/*.md")))
+        self.assertIn(f"instalando {agents} agentes + {len(SKILLS)} skills", self.install("opencode"))
+
     def test_every_agent_is_installed(self):
         source = self.copy_of_repo()
         (source / "agents/extra.md").write_text("---\ndescription: x\nmode: subagent\n---\n\nCorpo.\n")

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # qa-expert-agent — instalador
-# Instala o agente `qa-expert` e as 16 skills.
+# Instala os 3 agentes (qa-expert, qa-reviewer e qa-triage) e as 16 skills.
 #
 # Alvo padrão: opencode. Para Claude Code, passe `claude`:
 #
@@ -54,7 +54,7 @@ info()  { printf "%s\n" "$*"; }
 ok()    { printf "%s✓%s %s\n" "$GREEN" "$RESET" "$*"; }
 die()   { printf "%s✗ %s%s\n" "$RED" "$*" "$RESET" >&2; exit 1; }
 
-printf "\n%sqa-expert%s — instalando agente + skills no %s\n%s%s%s\n\n" \
+printf "\n%sqa-expert%s — instalador para o %s\n%s%s%s\n\n" \
   "$BOLD" "$RESET" "$TARGET_LABEL" "$DIM" "Qualidade é a base. Arquitetura é o teto. IA é a alavanca." "$RESET"
 
 # tmp limpo no final
@@ -86,6 +86,12 @@ for file in "$SRC/qa-expert.md" "$SRC"/agents/*.md; do
   fi
   AGENT_FILES+=("$file")
 done
+SKILL_COUNT=0
+if [ -d "$SRC/skills" ]; then
+  SKILL_COUNT="$(find "$SRC/skills" -name SKILL.md | wc -l | tr -d ' ')"
+fi
+[ "$SKILL_COUNT" -gt 0 ] || die "pacote inválido: skills/ não encontrada ou vazia."
+info "→ instalando ${#AGENT_FILES[@]} agentes + ${SKILL_COUNT} skills no ${TARGET_LABEL}..."
 
 # Copia $1 para <config>/$2. Se já existir um arquivo diferente no destino
 # (versão anterior ou customizada), guarda uma cópia antes. O backup fica fora
@@ -111,7 +117,7 @@ for file in "${AGENT_FILES[@]}"; do
     # muda, vindo de agents/claude/<nome>.yml.
     {
       echo "---"
-      cat "$SRC/agents/claude/$name.yml"
+      awk 1 "$SRC/agents/claude/$name.yml" # garante a quebra de linha no fim
       echo "---"
       # corpo = tudo depois do primeiro bloco de frontmatter
       awk 'fm>=2{print; next} /^---[[:space:]]*$/{fm++}' "$file"
@@ -130,7 +136,6 @@ fi
 while IFS= read -r file; do
   install_file "$file" "skills/${file#"$SRC/skills/"}"
 done < <(find "$SRC/skills" -type f)
-SKILL_COUNT="$(find "$SRC/skills" -name SKILL.md | wc -l | tr -d ' ')"
 ok "${SKILL_COUNT} skills instaladas em ${SKILLS_DIR}/"
 
 if [ -d "$BACKUP_DIR" ]; then

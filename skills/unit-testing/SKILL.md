@@ -320,9 +320,10 @@ class ShippingTest {
 }
 ```
 
-`junit-jupiter` already includes `@ParameterizedTest`. Maven needs Surefire
-3.x to find JUnit 5/6 tests; an old version reports success with **zero** tests
-run, so check the count.
+`junit-jupiter` already includes `@ParameterizedTest`. Set Surefire to
+3.x in the `pom.xml`. An older one can report success with **zero** tests run:
+2.12.4 does it with any JUnit 5 or 6, and 2.22.2 from JUnit 5.12 on. Check the
+count, not only the green build.
 
 ## Coverage
 
