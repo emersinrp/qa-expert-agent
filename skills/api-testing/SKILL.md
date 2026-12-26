@@ -23,12 +23,12 @@ The agent picks the tool by **inspecting the project**, never by preference:
 
 - **JS/TS** — `supertest` (^7) over an Express/Nest app instance, or
   Playwright's `APIRequestContext` (`request` fixture, `@playwright/test`
-  ^1.40) for out-of-process APIs. Schema: `ajv` (^8) + `ajv-formats`.
-- **Java** — `REST-assured` (^5) with JUnit 5 for imperative tests;
-  `Karate` (^1.4) when you want Gherkin-native `.feature` API tests.
+  ^1.60) for out-of-process APIs. Schema: `ajv` (^8) + `ajv-formats`.
+- **Java** — `REST-assured` (5.x or later) with JUnit 5 for imperative tests;
+  `Karate` (`io.karatelabs`) when you want Gherkin-native `.feature` API tests.
   Schema: `io.rest-assured:json-schema-validator`.
 - **Python** — `pytest` + `httpx` (or `requests`); `jsonschema` for schema;
-  `schemathesis` (^3) for property-based tests generated from OpenAPI;
+  `schemathesis` (^4) for property-based tests generated from OpenAPI;
   `behave` when the team wants native Gherkin.
 - **Collection / language-agnostic** — Postman + **Newman** (CI runner),
   **Bruno** (`@usebruno/cli`, git-native collections), **hurl** (plain-text
@@ -205,7 +205,8 @@ def test_get_order_returns_valid_body(api_client: httpx.Client, auth_headers):
 
 ```bash
 schemathesis run http://localhost:8000/openapi.json \
-  --checks all --hypothesis-max-examples 50 --junit-xml st-results.xml
+  --checks all --max-examples 50 \
+  --report junit --report-junit-path st-results.xml
 ```
 
 ### Collection run in CI (Newman)

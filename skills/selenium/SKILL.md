@@ -10,7 +10,7 @@ description: Use this skill for Selenium WebDriver (4.x) work — Java/JUnit, Py
 | Use when | Do NOT use when |
 | --- | --- |
 | Legacy / mature investment in Selenium ecosystem | New project — reach for Playwright/Cypress first |
-| Cross-browser on legacy IE / old Safari pinning | Native app testing (use mobile-tests skill) |
+| Must run on browsers or versions Playwright does not ship (real Safari, Edge IE mode) | Native app testing (use mobile-tests skill) |
 | Heavy grid runs via Selenium Grid 4 | Component testing (use Vitest/Jest + Testing Library) |
 | Cloud providers (BrowserStack / Sauce Labs / LambdaTest) support the protocol | Header-bidding / mobile-web emulation (Playwright mobile viewports are cheaper) |
 
@@ -19,8 +19,9 @@ description: Use this skill for Selenium WebDriver (4.x) work — Java/JUnit, Py
 - **Selenium 4.x** as baseline. 3.x is EOL; do not start new project there.
 - **Selenium Manager** (built-in since 4.6) auto-resolves drivers; no more
   manual `chromedriver` downloads.
-- **Selenium Grid 4** with Hub + Node + Router / Distributor / Session Queue
-  architecture. Docker compose official images or `selenium/hub` k8s helm.
+- **Selenium Grid 4**: standalone, Hub + Node, or fully distributed (Router,
+  Distributor, Session Map, Session Queue, Event Bus). Official Docker images
+  and Helm chart in `docker-selenium`.
 - **WebDriver protocol** (W3C standard) — Selenium now speaks the same
   protocol newer drivers implement natively.
 - Languages: Java/JUnit/AssertJ (most mainstream), Python/pytest,
@@ -72,14 +73,15 @@ project/
 9. ✅ **Locators** priority: `id` (unique) > `name` > CSS > XPath text; never
    copy XPath from devtools that includes div[3]//div[2] indices.
 10. ✅ **`By.id` / `By.cssSelector`** more stable than XPath in most cases.
-11. ✅ **`By.role` (Selenium 4+)** supports `AccessibleBy` (under the hood
-    Accessibility API). Use when available in your binding.
+11. ✅ **Accessibility checks on an element**: assert
+    `element.getAriaRole()` and `element.getAccessibleName()`. Selenium has
+    no `By.role` locator; find by id/CSS first, then assert the role.
 12. ✅ **Actions / keyboard + mouse**: use `Actions` builder rather than
     triggering synthetic JS events.
 13. ✅ **Screenshot on failure**: `((TakesScreenshot)driver).getScreenshotAs(OutputType.BYTES)`
     attached to test report.
-14. ✅ **`AScreenshot` + report integration**: attach base64 to Allure / Extent
-    / ReportPortal.
+14. ✅ **Report integration**: attach the screenshot bytes to Allure / Extent /
+    ReportPortal.
 15. ✅ **`JS executor`** for unavoidable cases (`scrollIntoView`), not as a
     general substitute for actions.
 16. ✅ **Window/tab management**: `driver.switchTo().window(handle)` after
@@ -92,14 +94,15 @@ project/
     image or distributed grid for sharded runs.
 20. ✅ **Parallel via JUnit5 `@Execution(CONCURRENT)` + JUnit Platform** or
     TestNG `<suite parallel="methods">`; ensure no shared state.
-21. ✅ **Network mocking**: Selenium does not have parity to `cy.intercept`
-    / `page.route`. Use `BrowserMobProxy` (Java) or `mitmproxy` external
-    sidecar if needed; consider whether the test really needs it.
+21. ✅ **Network mocking**: less ergonomic than `cy.intercept` / `page.route`.
+    Use WebDriver BiDi network interception where your binding supports it,
+    or stub the backend with WireMock. BrowserMob Proxy is unmaintained.
 22. ✅ **Headless vs headed**: `--headless=new` is the new headless mode
     since Chrome 109 — closer to real Chrome; older `--headless` defaulted
     to a separate renderer.
-23. ✅ **Refresh-and-retry**: do explicit `wait.until(ExpectedConditions.visibilityOfElementLocated(...))`
-    to avoid polls.
+23. ✅ **Stale elements**: wait on a locator
+    (`ExpectedConditions.visibilityOfElementLocated(...)`), not on a stored
+    `WebElement`, so each poll finds the element again.
 24. ✅ **BrowserStack / Sauce Labs / LambdaTest** all support capabilities
     `bstack:options` / `sauce:options` / `LT:Options`; pass via `Options`.
 25. ✅ **Trace** via OpenTelemetry — Selenium 4 emits spans; merge with
@@ -119,11 +122,10 @@ public abstract class BaseTest {
         ChromeOptions opts = new ChromeOptions();
         if (Boolean.parseBoolean(System.getProperty("headless", "true"))) {
             opts.addArguments("--headless=new", "--no-sandbox", "--disable-gpu");
-            opts.addArguments("--window-size=1440,900");
         }
+        opts.addArguments("--window-size=1440,900");
         driver = new ChromeDriver(opts);
         wait = new WebDriverWait(driver, Duration.ofSeconds(8));
-        driver.manage().window().setSize(new Dimension(1440, 900));
     }
 
     @AfterEach
@@ -167,7 +169,8 @@ wait.until(ExpectedConditions.urlMatches(".*/dashboard"));
 WebElement title = wait.until(
     ExpectedConditions.visibilityOfElementLocated(By.tagName("h1"))
 );
-Assert.assertThat(title.getText(), equalTo("Welcome"));
+assertThat(title.getText()).isEqualTo("Welcome");     // AssertJ
+assertThat(title.getAriaRole()).isEqualTo("heading");
 ```
 
 ### Relative locators
@@ -184,18 +187,19 @@ submit.click();
 ### RemoteWebDriver with capabilities (BrowserStack example)
 
 ```java
-MutableCapabilities caps = new MutableCapabilities();
-caps.setCapability("browserName", "chrome");
-caps.setCapability("bstack:options", Map.of(
-    "userName", System.getenv("BS_USER"),
-    "accessKey", System.getenv("BS_KEY"),
-    "browserVersion", "latest",
+ChromeOptions opts = new ChromeOptions();
+opts.setBrowserVersion("latest");
+opts.setCapability("bstack:options", Map.of(
+    "userName", System.getenv("BROWSERSTACK_USERNAME"),
+    "accessKey", System.getenv("BROWSERSTACK_ACCESS_KEY"),
+    "os", "Windows",
+    "osVersion", "11",
     "projectName", "myapi-e2e",
     "sessionName", "Login flow"
 ));
 
 URL hub = new URL("https://hub-cloud.browserstack.com/wd/hub");
-WebDriver driver = new RemoteWebDriver(hub, caps);
+WebDriver driver = new RemoteWebDriver(hub, opts);
 ```
 
 ### Selenium Grid 4 (Docker compose)
@@ -203,19 +207,19 @@ WebDriver driver = new RemoteWebDriver(hub, caps);
 ```yaml
 services:
   selenium-hub:
-    image: selenium/hub:latest
+    image: selenium/hub:4.55.0            # pin; keep hub and nodes on one version
     ports: ["4442:4442", "4443:4443", "4444:4444"]
   chrome:
-    image: selenium/node-chrome:latest
+    image: selenium/node-chrome:4.55.0
+    shm_size: 2gb                         # Chrome crashes on Docker's 64 MB default
     depends_on: [selenium-hub]
     environment:
       - SE_EVENT_BUS_HOST=selenium-hub
-      - SE_EVENT_BUS_PUBLISH_PORT=4442
-      - SE_EVENT_BUS_CONSUME_PORT=4443
-    scale: 4
+    deploy:
+      replicas: 4
 ```
 
-CI runs `RemoteWebDriver(new URL("http://localhost:4444/wd/hub"), opts)`.
+CI runs `new RemoteWebDriver(new URL("http://localhost:4444"), opts)`.
 
 ## Common pitfalls / anti-patterns
 
@@ -240,22 +244,23 @@ CI runs `RemoteWebDriver(new URL("http://localhost:4444/wd/hub"), opts)`.
 
 ## Testing & validation
 
-- JUnit5 + Maven Surefire/Failsafe: `mvn -Dtest=*IT verify` (integration
-  tests isolated).
+- JUnit5 + Maven Failsafe: `mvn verify` runs the `*IT` classes; select one with
+  `-Dit.test=LoginIT`.
 - Allure report via `allure-maven` plugin for visual run output.
-- Test result DSL via AssertJ: `assertThat(title).isEqualTo("Welcome")`.
-- CI: sharded via Grid 4 distribute — `--width 4` fans to 4 chromium nodes.
+- Test result DSL via AssertJ: `assertThat(title.getText()).isEqualTo("Welcome")`.
+- CI parallelism comes from the test runner (JUnit/TestNG threads); Grid only
+  hands each new session to a free node.
 - BrowserStack Local / Sauce Connect tunnel when crossing into internal
   env from cloud grid.
-- Trace inspection: OpenTelemetry GraphQL spans rastered in Jaeger if
+- Trace inspection: Grid exports OpenTelemetry spans; view them in Jaeger if
   needed.
 
 ## Performance & tuning
 
 - **Headless=new** Chrome (since 109): closer to the headed browser,
   smaller CI footprint.
-- **Grid 4 distribute**: distribute tests across grid nodes — 4 nodes can
-  net 3-4x improvement for sharded suites with 1 suite per node.
+- **Grid 4**: match the runner's thread count to the available node slots;
+  extra sessions wait in the queue.
 - **Number of `findElement` calls**: cache `WebElement` references only
   within a single page interaction; do **not** save them across stages
   (DOM mutations make stale references).
@@ -280,7 +285,7 @@ CI runs `RemoteWebDriver(new URL("http://localhost:4444/wd/hub"), opts)`.
 ## Official docs & references
 
 - Selenium docs: https://www.selenium.dev/documentation/
-- Selenium 4 upgrade guide: https://www.selenium.dev/documentation/overview/selenium_4/
+- Selenium 4 upgrade guide: https://www.selenium.dev/documentation/webdriver/troubleshooting/upgrade_to_selenium_4/
 - Selenium Manager: https://www.selenium.dev/documentation/selenium_manager/
 - Grid 4: https://www.selenium.dev/documentation/grid/
 - WebDriver protocol (W3C): https://w3c.github.io/webdriver/
@@ -290,5 +295,5 @@ CI runs `RemoteWebDriver(new URL("http://localhost:4444/wd/hub"), opts)`.
 - Docker images (Selenium): https://github.com/SeleniumHQ/docker-selenium
 - BrowserStack Automate: https://www.browserstack.com/docs/automate/selenium
 - Sauce Labs: https://docs.saucelabs.com/
-- LambdaTest: https://www.lambdatest.com/support/docs/selenium-documentation/
-- Allure Report (Java): https://allurereport.org/docs/java/
+- LambdaTest: https://www.lambdatest.com/support/docs/
+- Allure Report (JUnit 5): https://allurereport.org/docs/junit-jupiter/

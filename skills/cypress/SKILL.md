@@ -1,6 +1,6 @@
 ---
 name: cypress
-description: Use this skill for Cypress work — E2E and component tests, `cy.intercept` network stubbing, custom commands, `data-cy`/`data-testid` selector convention, Cypress Cloud parallel + retries, `cypress run` (headless CI) vs `cypress open` (interactive), plugins (before:spec, after:spec), `@axe-core/cypress` for a11y, `cypress-real-events` for native events. Trigger on "Cypress", "cy.intercept", "cy.get", "data-cy", "Cypress Cloud", "cypress.config.ts", "cypress run", "cypress open", "Cypress component testing". Use ONLY for Cypress; for Playwright use playwright skill.
+description: Use this skill for Cypress work — E2E and component tests, `cy.intercept` network stubbing, custom commands, `data-cy`/`data-testid` selector convention, Cypress Cloud parallel + retries, `cypress run` (headless CI) vs `cypress open` (interactive), plugins (before:spec, after:spec), `cypress-axe` for a11y, `cypress-real-events` for native events. Trigger on "Cypress", "cy.intercept", "cy.get", "data-cy", "Cypress Cloud", "cypress.config.ts", "cypress run", "cypress open", "Cypress component testing". Use ONLY for Cypress; for Playwright use playwright skill.
 ---
 
 # Cypress Best Practices
@@ -9,21 +9,34 @@ description: Use this skill for Cypress work — E2E and component tests, `cy.in
 
 | Use when | Do NOT use when |
 | --- | --- |
-| Already invested in Cypress; happy with its model | Need to test Safari/WebKit (Cypress is Chromium/Firefox/WebKit only via newer versions; historically Chromium) |
+| Already invested in Cypress; happy with its model | Need solid Safari/WebKit coverage (WebKit support is still experimental) — use Playwright |
 | Want an interactive `cypress open` dev loop for the QA team | Need cross-browser matrix on CI at the same run cost as Playwright |
 | Component tests live next to E2E tests for the React/Angular/Vue app | Pure unit tests (use Vitest/Jest) |
 
 ## Core stack & versions
 
-- **cypress** v13+ (14 stable; 15 around the corner). Pin per project.
+- **cypress** 16.x is current (needs Node 22, 24 or 26+). Pin per project and
+  check the installed major before writing code — see "Version gotchas" below.
 - **cypress-real-events** for native events (focus/blur/hover) — needed for
   a11y assertions that depend on real focus.
-- **@axe-core/cypress** — a11y command `cy.axe()` / `cy.checkA11y()`.
+- **cypress-axe** + **axe-core** — a11y commands `cy.injectAxe()` /
+  `cy.checkA11y()`. It is a community package; Deque publishes no official
+  Cypress binding on npm.
 - **@testing-library/cypress** — semantic queries (`cy.findByRole`).
-- **cypress-axe** (legacy name for @axe-core/cypress) — don't use the old.
-- Browser scope: Cypress 13+ adds Firefox & WebKit support experimentally;
-  Chrome/Edge historically first-class.
-- Component testing in Cypress is GA in 13+ — works for React, Vue, Angular.
+- Browser scope: Chrome, Edge and Firefox are supported; WebKit is
+  experimental (`experimentalWebKitSupport: true` + `playwright-webkit`).
+  Electron is deprecated as a test browser since 16 — pass `--browser chrome`.
+- Component testing works for React, Vue, Angular and Svelte. Cypress 16 needs
+  Angular 21+, Vite 8+ or Next.js 15.0.4+.
+
+### Version gotchas
+
+| Major | What breaks |
+| --- | --- |
+| 12 | `cy.server()` / `cy.route()` removed → `cy.intercept()` |
+| 16 | `Cypress.env()` removed → `cy.env([...])` for secrets, `Cypress.expose()` for public values (both exist since 15.10) |
+| 16 | `cy.exec()` removed → `cy.task()`; `cy.end()` removed |
+| 16 | `cypress-axe` 1.7.0 declares peer `cypress` up to 15, so npm refuses the install — see "Accessibility check" |
 
 ## Project structure (canonical)
 
@@ -58,7 +71,7 @@ project/
 4. ✅ **`cy.intercept`** for mocking — returns spies, lets you assert the
    call. `cy.intercept('GET', '/api/me', { fixture: 'user.json' }).as('me')`
    then `cy.wait('@me')`.
-5. ✅ Prefer **`cy.intercept` over `cy.server`/`route`** (deprecated).
+5. ✅ Use **`cy.intercept`**; `cy.server`/`cy.route` were removed in Cypress 12.
 6. ✅ **No `cy.wait(500)`** — flaky + slow. Use `cy.wait('@alias')` after
    `cy.intercept().as(...)`. Use timings via `cy.findBy...` (testing
    library) which auto-retries.
@@ -71,14 +84,14 @@ project/
    load.
 10. ✅ **`data-testid`**, `aria-label`, `role` via `@testing-library/cypress`
     for resilient queries.
-11. ✅ **Restore state afterEach**: clean cookies, localStorage, sessionStorage
-    if you're not using full `cy.visit` reloads (which clear for you).
+11. ✅ Keep **`testIsolation: true`** (the E2E default): Cypress clears the page,
+    cookies, localStorage and sessionStorage before each test. `cy.visit`
+    alone does not clear storage.
 12. ✅ **Retries**: `retries: { runMode: 2, openMode: 0 }` — never in open
     mode (masks flakiness locally); standard 2 for CI.
-15. ✅ **`task` plugins** for cross-test Node-side work; e.g., reading
-    `fs.access`, generating UUIDs; declare in `cypress.config.ts`
-    `setupNodeEvents`.
-14. ✅ **`cy.session`** (Cypress 8+) for caching logins — stores + restores
+13. ✅ **`cy.task`** for Node-side work (seed a DB, read a file); register the
+    handler in `cypress.config.ts` under `setupNodeEvents`.
+14. ✅ **`cy.session`** (Cypress 12+) for caching logins — stores + restores
     cookies + localStorage. Drastically faster E2E; read the docs and
     configure `cacheAcrossSpecs: true` when safe.
 15. ✅ **Component tests** as a sibling of unit tests for UI libraries —
@@ -90,19 +103,20 @@ project/
 18. ✅ Cypress Cloud for **dashboard + parallel**: `--record` posts run;
     parallelize via `--parallel` from multiple CI runners; or use a third-party
     reporter like `cypress-mochawesome-reporter` for self-hosted HTML.
-19. ✅ **`--browser=chrome|firefox|edge|electron`** controls which browser to
-    test; default electron is fine for green in CI.
-20. ✅ **`cypress.config.ts > env` block** for environment vars surfaced
-    into `Cypress.env('baseUrl')` — useful for env switching.
-21. ✅ **`cy.then()` sparingly**: prefer `cy.` chain over manual `then` for
-    queue kaleidoscope readability; callbacks are fine for `cy.then((x) => ...)`.
-22. ✅ **`requestLink`**: never use `cy.visit` for untrusted URLs in tests
-    of third-party sites; use `cy.request` to assert status only.
-23. ✅ **Snapshot diffing** via `cypress-plugin-snapshots` or
-    `@testing-library/cypress` `cy.matchImageSnapshot()` — treat baseline
-    as committed artifact; require manual update on intentional change.
-24. ✅ **`cypress-axe` / `@axe-core/cypress`** — invoke `cy.injectAxe()` once
-    after `cy.visit`, then `cy.checkA11y()` per main view.
+19. ✅ **`--browser chrome|firefox|edge`** in CI — name the browser explicitly;
+    don't rely on the Electron default.
+20. ✅ **Config values**: secrets go in `env` and are read with
+    `cy.env(['KEY'])`; public values go in `expose` and are read with
+    `Cypress.expose('key')`. On Cypress ≤15.9 both are `Cypress.env('KEY')`.
+21. ✅ **`.then()` sparingly**: prefer chained commands and `.should()`, which
+    retry; `.then()` callbacks run once.
+22. ✅ **Don't drive third-party sites** with `cy.visit`; use `cy.request` when
+    you only need to check that they respond.
+23. ✅ **Snapshot diffing** via `@simonsmith/cypress-image-snapshot`
+    (`cy.matchImageSnapshot()`) — commit the baseline; require a reviewed
+    update on intentional change.
+24. ✅ **`cypress-axe`** — call `cy.injectAxe()` after every `cy.visit`, then
+    `cy.checkA11y()` per main view.
 
 ## Canonical patterns
 
@@ -110,7 +124,7 @@ project/
 
 ```ts
 import { defineConfig } from "cypress";
-import * as dotenv from "dotenv";
+import { readFile } from "node:fs/promises";
 
 export default defineConfig({
   e2e: {
@@ -124,17 +138,23 @@ export default defineConfig({
     screenshotOnRunFailure: true,
     setupNodeEvents(on, config) {
       on("task", {
-        // task: { async readFile(p: string) { return await import("fs/promises").then(fs => fs.readFile(p, "utf8")); } }
+        readTextFile: (path: string) => readFile(path, "utf8"),
       });
       return config;
     },
   },
   component: {
-    devServer: { framework: "vite" },
+    devServer: { framework: "react", bundler: "vite" },
     specPattern: "cypress/component/**/*.cy.{ts,tsx}",
     indexHtmlFile: "cypress/support/component-index.html",
   },
+  // secrets — read with cy.env([...]); never exposed to the page
   env: {
+    E2E_USER: process.env.E2E_USER,
+    E2E_PASS: process.env.E2E_PASS,
+  },
+  // public values — read synchronously with Cypress.expose("apiUrl")
+  expose: {
     apiUrl: process.env.API_URL ?? "http://localhost:3000/api",
   },
 });
@@ -143,7 +163,6 @@ export default defineConfig({
 ### Test with `cy.intercept`
 
 ```ts
-import cypress = require("cypress");
 // cypress/e2e/orders.cy.ts
 
 describe("Orders", () => {
@@ -184,12 +203,18 @@ Cypress.Commands.add("login", (email, password) => {
   });
 });
 
-Cypress.Commands.add("findByDataId", (id) => {
-  cy.get(`[data-testid="${id}"]`);
-});
+Cypress.Commands.add("findByDataId", (id) => cy.get(`[data-testid="${id}"]`));
 ```
 
 ### Accessibility check
+
+Setup: `npm i -D cypress-axe axe-core`, then `import "cypress-axe";` in
+`cypress/support/e2e.ts`. On Cypress 16, allow the peer range in
+`package.json` (remove it once `cypress-axe` lists 16):
+
+```json
+{ "overrides": { "cypress-axe": { "cypress": "$cypress" } } }
+```
 
 ```ts
 // cypress/e2e/a11y.cy.ts
@@ -198,9 +223,11 @@ describe("Accessibility", () => {
     cy.visit("/");
     cy.injectAxe();
   });
-  it("home has no critical violations", () => {
+  it("home has no critical or serious WCAG 2.1 AA violations", () => {
     cy.checkA11y(undefined, {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] },
+      // axe tags are not cumulative: list every level and version you gate on
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+      includedImpacts: ["critical", "serious"],
     });
   });
 });
@@ -214,11 +241,14 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         containers: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: cypress-io/github-action@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: cypress-io/github-action@v7
         with:
           start: npm run dev
           wait-on: "http://localhost:5173"
@@ -234,11 +264,11 @@ jobs:
 
 ```ts
 beforeEach(() => {
-  cy.session([Cypress.env("E2E_USER"), "session"], () => {
-    cy.request("POST", "/api/login", {
-      email: Cypress.env("E2E_USER"),
-      password: Cypress.env("E2E_PASS"),
-    }).then((r) => cy.setCookie("session", r.body.token));
+  cy.env(["E2E_USER", "E2E_PASS"]).then(({ E2E_USER, E2E_PASS }) => {
+    cy.session(["login", E2E_USER], () => {
+      cy.request("POST", "/api/login", { email: E2E_USER, password: E2E_PASS })
+        .then((r) => cy.setCookie("session", r.body.token));
+    });
   });
 });
 ```
@@ -250,7 +280,8 @@ beforeEach(() => {
 - ❌ Selecting by class `.submit-btn` — breaks on Tailwind refactor.
 - ❌ Mixing assertions of async vs sync (`.should` is async-chain, `expect`
   is sync) — explicit `then` for sync.
-- ❌ `cy.server`/`cy.route` (deprecated) — replace with `cy.intercept`.
+- ❌ `cy.server`/`cy.route`, `Cypress.env()`, `cy.exec()` on a current major —
+  they were removed; see "Version gotchas".
 - ❌ Putting real API tokens in `cypress.env.json` committed — use CI secrets.
 - ❌ Component tests using global app setup — they should mount the component
   in isolation.
@@ -277,26 +308,28 @@ beforeEach(() => {
 - **`specPattern` sharding**: multiple specs split across CI runners via
   `--parallel` + Cypress Cloud, OR filesystem split (`cypress/e2e/{a,b,c}.cy.ts`)
   with matrix filtering.
-- **Browser**: `--browser=electron` is fastest; but you lose some native
-  features — choose chrome for prod fidelity.
+- **Browser**: test on an installed browser (`--browser chrome`); Electron is
+  deprecated as a test browser.
 - **`numTestsKeptInMemory`**: default is 50 — reduce on small CI runners
   to ~10 to lower RAM pressure.
-- **`nodeVersion`**: Cypress 13+ uses Node 18; CI setup-node@v4 with cache.
+- **Node**: Cypress 16 needs Node 22, 24 or 26+; cache npm in `setup-node`.
 - **Component tests** are much faster than E2E — move atomic assertions
   into component tests when possible.
-- **`modifyObstructiveCode`**: default `false`; toggling `true` lets Cypress
-  rewrite app code for stubbing — keep false in CI to avoid surprises.
+- **`modifyObstructiveCode`**: default `true`; Cypress strips frame-busting
+  code from the app so it can run inside its iframe. Turn it off only if that
+  rewrite breaks your app.
 
 ## Security (top 5)
 
-1. **No tokens in committed `cypress.json` / `cypress.config.ts`** — use CI
-   secrets (`Cypress.env()` via `env:` in CI step).
+1. **No tokens in committed `cypress.config.ts`** — inject secrets
+   from CI environment variables and read them with `cy.env()`. Never put a secret in
+   `expose`: page scripts can read it.
 2. **`cypress.env.json`** is per-developer, gitignored; never committed.
 3. **Test-only endpoints**: prefer an API login route that bypasses MFA so
    E2E doesn't request real TOTP codes; isolate it from prod with feature
    flag.
-4. **Sandboxing cookies / storage**: `cy.session` scopes per spec; do not
-   share across specs unless intended.
+4. **Sandboxing cookies / storage**: `cy.session` scopes per spec; share
+   across specs (`cacheAcrossSpecs`) only when intended.
 5. **No prod traffic**: point tests at dedicated staging / ephemeral env;
    teardown test users.
 
@@ -308,9 +341,10 @@ beforeEach(() => {
 - `cy.intercept`: https://docs.cypress.io/api/commands/intercept
 - Custom commands: https://docs.cypress.io/api/cypress-api/custom-commands
 - `cy.session`: https://docs.cypress.io/api/commands/session
-- Component testing: https://docs.cypress.io/app/get-started/component-testing
-- Cypress Cloud: https://docs.cypress.io/cloud/dashboard
-- @axe-core/cypress: https://github.com/dequelabs/axe-core-npm/tree/develop/packages/cypress
+- Component testing: https://docs.cypress.io/app/component-testing/get-started
+- Cypress Cloud: https://docs.cypress.io/cloud/get-started/introduction
+- Migration guide (removed APIs per major): https://docs.cypress.io/app/references/migration-guide
+- cypress-axe: https://github.com/component-driven/cypress-axe
 - @testing-library/cypress: https://testing-library.com/docs/cypress-testing-library/intro/
-- cypress-real-events: https://github.com/dmtrKlvlk/cypress-real-events  
+- cypress-real-events: https://github.com/dmtrKovalenko/cypress-real-events
 - GitHub Action: https://github.com/cypress-io/github-action

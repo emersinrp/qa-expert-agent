@@ -9,22 +9,21 @@ description: Use this skill for mobile E2E testing across stacks — Flutter `in
 
 | Use when | Do NOT use when |
 | --- | --- |
-| Mobile app E2E (Flutter, native iOS, React Native) | Pure widget unit tests (use Vitest / XCTest / flutter_test) |
-| Cross-platform flows in Maestro when a thin layer is enough | Performance tests (use XCode Performance / flutter driving_test perf) |
-| Setting screenshots & OTA release tests | Web-based mobile viewport tests (use Playwright mobile viewports) |
+| Mobile app E2E (Flutter, native iOS, React Native) | Pure widget/component unit tests (use flutter_test / XCTest / Jest + React Native Testing Library) |
+| Cross-platform flows in Maestro when a thin layer is enough | Performance tests (use Xcode Instruments / Flutter DevTools in profile mode) |
+| Store screenshots & release smoke tests | Web-based mobile viewport tests (use Playwright mobile viewports) |
 
 ## Core stack & versions
 
 - **Flutter `integration_test`** package: ships with Flutter SDK ≥ 3.0;
   replaces the older `flutter_driver` (do not use `flutter_driver`).
-- **iOS `XCUITest`**: XCTest framework (XCTestCase subclasses with
-  `@MainActor`-annotated).
-- **React Native `Detox`** latest 20.x — uses WIX Mobile Native Driver; the
-  binding integrates with Jest and TS.
-- **Maestro** (`mobile.dev`teams) — YAML-driven cross-platform; great for
-  one-page smoke flows; uses mobile-dev-provided Studio for authoring.
-- **Android Espresso** (when also testing native Android Espresso) — pairs
-  with `XCUITest` for iOS parallel.
+- **iOS `XCUITest`**: UI testing on top of XCTest (`XCTestCase` subclasses;
+  mark them `@MainActor` under Swift 6 strict concurrency).
+- **React Native `Detox`** 20.x — gray-box: it synchronizes with the app and
+  runs on Jest. On iOS it supports **simulators only**.
+- **Maestro** — YAML-driven, cross-platform; great for smoke flows, with
+  Maestro Studio for authoring.
+- **Android Espresso** — native Android counterpart of `XCUITest`.
 - **Firebase Test Lab / AWS Device Farm** for real-device lab matrix.
 
 ## Project structure (canonical, Flutter example)
@@ -48,46 +47,49 @@ my_app/
 1. ✅ Use the official `integration_test` package, not `flutter_driver`.
 2. ✅ Initialize with `IntegrationTestWidgetsFlutterBinding.ensureInitialized()`
    at top of the test file.
-3. ✅ Use `tester.tap(find.byKey(Key('email')))` or `find.byType` /
-   `find.byTooltip` — prefer **Key** + byValueKey for production code.
+3. ✅ Use `tester.tap(find.byKey(const Key('email')))`; set a stable **Key**
+   on key widgets in production code. Fall back to `find.byType` /
+   `find.byTooltip`.
 4. ✅ Use `find.bySemanticsLabel` when testing accessibility labels —
    verifies both test identity and a11y labelling in one go.
-5. ✅ Pump-and-settle: `await tester.pumpAndSettle(Duration(seconds: 1));`
-   after every non-trivial animation. Set the duration explicitly to bound
-   waits.
-6. ✅ For long-running async ops: `pump(Duration(seconds: 2))` instead of
-   `pumpAndSettle` when network calls + spinners won't settle until you wait.
+5. ✅ Pump-and-settle: `await tester.pumpAndSettle();` after an action that
+   animates. Its first argument is the interval **between frames**, not a
+   timeout; the timeout is the third one and defaults to 10 minutes.
+6. ✅ With an endless animation (spinner), `pumpAndSettle` never settles. Pump
+   in a loop until the finder matches or a deadline passes (see the
+   `pumpUntilFound` helper below).
 7. ✅ Press back via `await tester.pageBack();` — backs through Navigator
    stack safely.
-8. ✅ Use `WidgetController` for native events where pump isn't enough.
-9. ✅ Test golden images via `matchesGoldenFiles` (deprecated name) →
-   `matchesReference` snapshot test.
-10. ✅ Run device-specific suites: `flutter test integration_test/ -d
-   iPhone 15` and `-d "Pixel 7"`.
+8. ✅ Native UI (permission dialogs, notifications) is out of reach for
+   `integration_test`; use Patrol or Maestro for those flows.
+9. ✅ Golden images: `await expectLater(find.byType(MyApp),
+   matchesGoldenFile('home.png'))`.
+10. ✅ Run on a chosen device: `flutter test integration_test -d <device-id>`
+   (list ids with `flutter devices`).
 11. ✅ Use `testWidgets('Title (a11y): action', ...)` — annotate title with
    `a11y:` prefix when the case is focused on a11y.
 
 ### iOS `XCUITest`
 
-12. ✅ One `XCUITestCase` subclass per feature area, inheriting a base for
+12. ✅ One `XCTestCase` subclass per feature area, inheriting a base for
     setup/teardown.
 13. ✅ Use `app.buttons["Sign In"]` (accessibility identifier) — set
     `accessibilityIdentifier` in production code on key elements.
-14. ✅ Use `app.textFields["Email"]` with the **accessibility label**, not
-    the placeholder text (`.placeholders` is fragile).
-15. ✅ Wait for elements: `let button = app.buttons["Sign In"];
-    expectation(for: NSPredicate(format: "exists == YES"), handler: nil)`
-    or `.waitForExistence(timeout: 5)`..waitForExistence adds timeout bound.
+14. ✅ Find text fields by identifier too (`app.textFields["email"]`), not by
+    placeholder text, which changes with the copy and the language.
+15. ✅ Wait for elements: `XCTAssertTrue(button.waitForExistence(timeout: 5))`
+    — never `sleep()`.
 16. ✅ Use `app.swipeUp(velocity: .fast)` rather than fixed-offset swipes —
     resilient to dynamic type sizing.
-17. ✅ Snapshots: use `snapshot("01_initial_state")` (XCTest Attachments)
-    for visual diffs in CI reports.
-18. ✅ Decay-tolerant selectors: `app.buttons.matching(.button,
-    identifier: "...")` lets you pick ambiguous selectors with chaining.
-18. ✅ Test on real-device UI tests in CI via `xcodebuild test \
-    -destination 'platform=iOS,name=iPhone 15'`.
-20. ✅ Clean derived data between runs — derived data persists between CI
-    runs and causes flakiness if uncleaned.
+17. ✅ Screenshots: `XCTAttachment(screenshot: app.screenshot())` with
+    `lifetime = .keepAlways`, then `add(attachment)`. (`snapshot("...")` is a
+    fastlane helper, not XCTest.)
+18. ✅ Ambiguous matches: `app.buttons.matching(identifier: "row.delete")
+    .element(boundBy: 0)`, or scope the query to a container first.
+19. ✅ Run on a real device in CI via `xcodebuild test
+    -destination 'platform=iOS,id=<udid>'`.
+20. ✅ Give each CI job its own `-derivedDataPath`, so jobs never share stale
+    build products.
 21. ✅ Use **Launch Arguments / Launch Environment** to seed state:
     `app.launchArguments += ["-UITEST_SEED_USER", "alice"]; app.launchEnvironment["API_BASE_URL"]
     = "https://staging..."`.
@@ -96,7 +98,7 @@ my_app/
 
 22. ✅ Detox Startup config (`detox.config.js`) — `configurations` per env
     (ios.sim.debug / ios.sim.release / android.emu.release).
-23. ✅ Use **`testID`** prop in RN components and `element.byId(testID)`
+23. ✅ Use **`testID`** prop in RN components and `element(by.id(testID))`
     in tests — same `data-testid` philosophy on web.
 24. ✅ Match in components: `<TouchableOpacity testID="login.submit" />`
     and `await waitFor(element(by.id('login.submit')))
@@ -104,27 +106,29 @@ my_app/
 25. ✅ Use `device.reloadReactNative()` between tests, NOT
     `device.launchApp({ newInstance: true })` unless demanded — far
     faster; the bridge stays warm.
-26. ✅ Mock network via `detox.beforeEach(async () => { await networkMock.start(); })`
-    with `nock`/`msw` for deterministic UI state.
-27. ✅ Use `await device.setURLBlacklist(['.*'])` for telemetry / analytics
-    calls.
-28. ✅ Run on real iPhone via `--configuration ios.sim.release` for parity.
+26. ✅ Mock the network with a local mock server that the app calls, or a mock
+    build (`*.mock.js` files via Metro). `nock`/`msw` in the test process
+    cannot intercept requests: the app runs in a separate process.
+27. ✅ Use `await device.setURLBlacklist(['.*analytics.example.com.*'])` so
+    Detox does not wait for telemetry calls before each action.
+28. ✅ Run the **release** configuration (`-c ios.sim.release`) in CI: no Metro,
+    closer to what ships. For real iPhones use XCUITest or Maestro.
 
 ### Maestro cross-platform
 
 29. ✅ Use Maestro Studio to record flows: `maestro studio` opens a
     window you click through; writes YAML line by line.
-30. ✅ Keep flows small ("login", "checkout") not end-to-end end-to-end
-    suites; chain through `runFlow` in main flows.
+30. ✅ Keep flows small ("login", "checkout"), not one end-to-end script; chain
+    them through `runFlow` in main flows.
 
 ### Common / CI
 
 31. ✅ Use **Firebase Test Lab** or **AWS Device Farm** for matrix device
-    runs once a day; weekly releases are gates in nightly, not PR-blocking.
+    runs: nightly and before a release, not on every PR.
 32. ✅ Parallelize via sharded suites with one device per shard.
-33. ✅ No real backend — test against staging or `nock`-mocked RN.
-34. ✅ For iOS, run tests on a real automation-enabled device; simulator
-    flake is real.
+33. ✅ No production backend — test against staging or a mock server.
+34. ✅ PRs run on simulators/emulators (fast feedback); run critical flows on
+    real devices before a release.
 
 ## Canonical patterns
 
@@ -132,59 +136,72 @@ my_app/
 
 ```dart
 // integration_test/login_test.dart
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:my_app/main.dart' as app;
-import 'package:my_app/main.dart';
+
+/// Waits for a widget even while a spinner keeps the app from settling.
+Future<void> pumpUntilFound(WidgetTester tester, Finder finder,
+    {Duration timeout = const Duration(seconds: 10)}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (finder.evaluate().isEmpty) {
+    if (DateTime.now().isAfter(deadline)) fail('Timed out waiting for $finder');
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('User can log in', (tester) async {
     app.main();
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await pumpUntilFound(tester, find.byKey(const Key('email')));
 
     await tester.enterText(find.byKey(const Key('email')), 'a@b.com');
     await tester.enterText(find.byKey(const Key('password')), 'secret123');
     await tester.tap(find.byKey(const Key('submit')));
-    await tester.pumpAndSettle(const Duration(seconds: 2));
 
+    await pumpUntilFound(tester, find.text('Welcome'));
     expect(find.text('Welcome'), findsOneWidget);
   });
 }
 ```
 
-Run: `flutter test integration_test/login_test.dart -d "iPhone 15"`.
+Run: `flutter test integration_test/login_test.dart -d <device-id>`.
 
 ### iOS XCUITest (login)
 
 ```swift
 // AppUITests/LoginUITests.swift
 import XCTest
+
 final class LoginUITests: XCTestCase {
+  @MainActor
   func testUserCanLogIn() throws {
     let app = XCUIApplication()
     app.launchEnvironment["API_BASE_URL"] = "https://staging.example.com"
     app.launchArguments += ["-UITEST_SEED_USER", "alice"]
     app.launch()
 
-    let email = app.textFields["Email"]
+    let email = app.textFields["login.email"]      // accessibilityIdentifier
     XCTAssertTrue(email.waitForExistence(timeout: 5))
     email.tap()
     email.typeText("a@b.com")
 
-    let pwd = app.secureTextFields["Password"]
+    let pwd = app.secureTextFields["login.password"]
     pwd.tap()
     pwd.typeText("secret123")
 
-    app.buttons["Sign In"].tap()
+    app.buttons["login.submit"].tap()
 
     XCTAssertTrue(app.staticTexts["Welcome"].waitForExistence(timeout: 5))
   }
 }
 ```
 
-Run: `xcodebuild test -scheme MyApp -destination 'platform=iOS Simulator,name=iPhone 15,OS=latest'`.
+Run: `xcodebuild test -scheme MyApp -destination 'platform=iOS Simulator,name=<simulator>,OS=latest'`
+(names: `xcrun simctl list devices available`).
 
 ### React Native Detox (login)
 
@@ -200,7 +217,7 @@ describe('Login', () => {
     await element(by.id('email')).typeText('a@b.com');
     await element(by.id('password')).typeText('secret123\n');
     await element(by.id('submit')).tap();
-    await expect(element(by.text('Welcome'))).toBeVisible();
+    await waitFor(element(by.text('Welcome'))).toBeVisible().withTimeout(5000);
   });
 });
 ```
@@ -228,52 +245,51 @@ appId: com.example.myapp
 ## Common pitfalls / anti-patterns
 
 - ❌ `flutter_driver` (legacy) — switch to `integration_test`.
-- ❌ Wait without timeout in `XCUITest` `.waitForExistence()` — defaults to
-  too short; explicitly pass `timeout:`.
+- ❌ Asserting `element.exists` right after an action in `XCUITest` — it does
+  not wait; use `.waitForExistence(timeout:)`.
+- ❌ `pumpAndSettle(Duration(seconds: 2))` as a "wait 2 seconds" in Flutter —
+  that is the frame interval, and it hangs on endless animations.
 - ❌ `app.buttons["Submit"]` (text) instead of accessibility identifier —
   fragile to localization; set `accessibilityIdentifier` on production
   code.
 - ❌ Detox `device.launchApp({ newInstance: true })` on every test —
-  devastation of speed; use `reloadReactNative()` where state reset is
+  slow; use `reloadReactNative()` where state reset is
   sufficient.
-- ❌ Maestro flows longer than 30 steps — keeps refactor by extracting
-  partial flows into separate `.yaml` files via `runFlow:`.
+- ❌ Maestro flows longer than ~30 steps — extract partial flows into separate `.yaml` files via `runFlow:`.
 - ❌ Real prod credentials in CI launch environment.
 - ❌ Tests against real network (slow; flaky) — mock or use staging.
 - ❌ Simulators with derived data not cleared between CI runs.
-- ❌ Detox tests without retry: CI endpoints vs Bash-detached commands
-  cause occasional flake for cold network.
+- ❌ Hiding Detox flakiness behind `--retries` — use it to detect flaky tests,
+  then fix the synchronization problem.
 
 ## Testing & validation
 
-- Flutter: `flutter test integration_test/` runs all in host side; for
-  device runs add `-d <device>`.
-- iOS: `xcodebuild test -scheme MyApp -destination 'platform=iOS
-  Simulator,name=iPhone 15'` runs all `XCUITest` cases in test plan.
+- Flutter: `flutter test integration_test` always needs a target (device,
+  emulator, simulator or desktop); choose it with `-d <device-id>`.
+- iOS: `xcodebuild test -scheme MyApp -destination '...'` runs every test in
+  the scheme's test plan; narrow it with `-only-testing:<Target>/<Class>`.
 - Detox: `detox test -c ios.sim.release` runs `e2e/*.e2e.ts` via Jest.
 - Maestro: `maestro test .maestro/login.yaml` runs the flow once;
   supports `--format junit` for CI integration.
-- Detox + Jest: snapshots via network mock + Jest's `toMatchSnapshot`.
+- Detox screenshots: `await device.takeScreenshot('welcome')`, saved with the
+  run's artifacts.
 
 ## Performance & tuning
 
-- iOS `XCUITest` on real device is faster than simulator for network and
-  animations (simulator uses Mac CPU for round-trip networking).
-- Detox WIX adaptive test id lookup is fast; avoid using
-  `element(by.label('Sign'))` which searches across UITree.
-- Flutter integration tests run flake-free in host mode (`flutter test
-  integration_test`); for device fidelity run on a real device.
-- Detox uses parallel workers: `"workers": 3` in detox.config; gate with
-  `maxWorkers` based on CI CPU.
-- Maestro Studio runs locally with a USB-connected device — author-time
-  iterations are quick (~1s per step).
+- iOS: build once with `xcodebuild build-for-testing`, then run shards with
+  `test-without-building`.
+- Detox: prefer `by.id`; it does not depend on copy or language.
+- Flutter: every integration test file is a separate app build and launch;
+  group related cases in one file.
+- Detox workers are Jest workers: `detox test -c ios.sim.release --maxWorkers 3`
+  uses one simulator per worker, so size it to the CI machine.
 
 ## Security (top 5)
 
-1. **No real credentials** — use `launchEnvironment` / Dart env to seed
-   test-only users without MFA, room for test-only fallback auth.
-2. **TestID audit** — don't leak authentication UI flow with real names
-   (alice@company.com); use `test.invalid` emails.
+1. **No real credentials** — seed test-only users via `launchEnvironment` /
+   `--dart-define`. Never ship a test-only auth bypass in a release build.
+2. **Fake identities** — no real names or addresses in tests; use
+   `@test.invalid` emails.
 3. **Test snapshots** can contain rendered PII of test users — ephemeral
    only; never persist to long-term storage.
 4. **Device Farm upload** of binaries to AWS / Firebase — scope IAM to
@@ -287,8 +303,8 @@ appId: com.example.myapp
 - XCUITest tutorial: https://developer.apple.com/library/archive/documentation/DeveloperTools/Conceptual/testing_with_xcode/chapters/09-ui_testing.html
 - Detox docs: https://wix.github.io/Detox/
 - Detox config reference: https://wix.github.io/Detox/docs/introduction/project-setup
-- Maestro docs: https://maestro.mobile.dev/
-- Maestro Studio: https://maestro.mobile.dev/cli/maestro-studio
+- Maestro docs: https://docs.maestro.dev/
+- Maestro Studio: https://docs.maestro.dev/maestro-studio
 - Firebase Test Lab: https://firebase.google.com/docs/test-lab
 - AWS Device Farm: https://aws.amazon.com/device-farm/
 - Espresso (Android): https://developer.android.com/training/testing/espresso

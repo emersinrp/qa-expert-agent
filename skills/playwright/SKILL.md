@@ -15,15 +15,18 @@ description: Use this skill for Playwright Test Runner work (Node/TS/JS) — end
 
 ## Core stack & versions
 
-- **@playwright/test** latest stable (`^1.40+`). Pin per project.
-- Node 18+ required; Node 20 LTS recommended.
-- Browsers installed via `npx playwright install` (or pinned with
-  `package.json` `--with-deps` for system libs in CI).
-- Languages: TS (default) / JS / Python (`@playwright/test` Python port) /
-  Java / .NET. The skill assumes the JS/TS flavor here; for Python etc. the
-  idioms translate.
+- **@playwright/test** latest stable (1.66 at the time of writing). Pin per
+  project.
+- Node 20+ required; use an active LTS (22 or 24).
+- Browsers installed via `npx playwright install` (add `--with-deps` in CI to
+  get the system libs too).
+- Languages: TS (default) / JS / Python (`pytest-playwright`) / Java / .NET.
+  `@playwright/test` is Node-only. This skill assumes JS/TS; the locator and
+  assertion idioms translate.
 - Reports: built-in HTML / JSON / JUnit XML. Add `allure-playwright` if needed.
-- Companion ecosystem: `@axe-core/playwright` (a11y), `playwright-visual-diff`/`@argos-ci/playwright` for visual diff; `@playwright/test-nightly` preview.
+- Companion ecosystem: `@axe-core/playwright` (a11y), built-in
+  `toHaveScreenshot()` or `@argos-ci/playwright` for visual diff,
+  `playwright-bdd` for `.feature` files.
 
 ## Project structure (canonical)
 
@@ -58,43 +61,48 @@ project/
    `getByLabel('Email')`, `getByText`, `getByPlaceholder`, `getByAltText`,
    `getByTitle`, `getByTestId`. Resilient to markup rewrites.
 5. ✅ **Auto-wait**: every action on a Locator auto-retries until actionable.
-   Do not add `page.waitForTimeout(500)`—it is the API];
-   replace with	assertion.
+   Do not add `page.waitForTimeout(500)`; replace it with a web-first
+   assertion.
 6. ✅ **Locators are not elements**: `const btn = page.getByRole('button')`
-   finds the element lazily; refetches per action. Don't `await locator` as
-   an element handle (orphan handle are discouraged).
+   finds the element lazily and re-resolves it on every action. Avoid
+   `ElementHandle`s; they go stale.
 7. ✅ **Fixtures**: extend `test` for shared setup (auth state, user, page
    object). Never reuse one `page` across independent tests.
-8. ✅ **Auth state reuse** via `storageState`: log in once in `globalSetup`,
-   save to `storageState.json`, in `projects: [{ use: { storageState } }]`.
+8. ✅ **Auth state reuse** via `storageState`: log in once in a **setup
+   project**, save to `playwright/.auth/user.json` (gitignored), and make the
+   browser projects depend on it (`dependencies: ['setup']`).
 9. ✅ **Hooks** `test.beforeEach` for per-test resets; avoid `beforeAll` for
    mutating state. Nest fixtures instead of `beforeAll`.
 10. ✅ **`page.route`** to mock/stub network responses with deterministic
     fixtures: `await page.route('**/api/*', (route) => route.fulfill({ json }))`.
 11. ✅ **`page.routeFromHAR`** for record/replay-based mocks; great for
     reproducible dev-mode runs without a live backend.
-12. ✅ **Sharded parallel** in CI: `--shard=i/n` splits the suite; merge via
-    `playwright merge-reports` after matrix completes.
-13. ✅ **Retries**: `retries: 2` for CI; `0` for local (faster feedback).
-14. ✅ **Trace on failure**: `trace: 'on-first-retry'` so failures always ship
-    a trace zip; download trace from the HTML report.
+12. ✅ **Sharded parallel** in CI: `--shard=i/n` splits the suite; each shard
+    writes a **blob** report, merged with `playwright merge-reports` after the
+    matrix completes.
+13. ✅ **Retries**: `retries: 2` in CI to classify a failure as flaky, `0`
+    locally. A test that passed only on retry still needs a ticket.
+14. ✅ **Trace on failure**: `trace: 'on-first-retry'` records the retry, so it
+    needs `retries >= 1`; with no retries use `'retain-on-failure'`.
 15. ✅ **Screenshots & video on failure**: in `use:` block (`screenshot:
     'only-on-failure'`).
 16. ✅ **Page-object model** for non-trivial flows; trivial pages can inline.
    POM files in `tests/e2e/pages/<name>.page.ts`.
 17. ✅ **`test.step`** inside long tests to give readable trace + report steps.
 18. ✅ **No secrets in code**: read `process.env.STAGING_USER` etc. CI
-    injects via OIDC-stored secrets.
+    injects them from its secret store.
 19. ✅ **Accessibility**: integrate `@axe-core/playwright` into a smoke test.
 20. ✅ **Visual regression**: prefer `toHaveScreenshot()` built-in diffing;
     set `maxDiffPixelRatio: 0.01` to tolerate minor anti-alias drift.
 21. ✅ **Multi-environment via projects** (`{ name: 'staging', use: { baseURL:
     STAGE } }`) so suites target multiple envs in one CI run.
-22. ✅ **Browser install** via CI baked image OR cache `~/.cache/ms-playwright`.
-23. ✅ **Tagged slows**: `test.skip(process.env.CI, 'flaky on CI')` or
-    `test.fixme` to quarantine without removing the test.
-24. ✅ **Docker image**: `mcr.microsoft.com/playwright:v1.xx-jammy` for CI;
-    OR pre-bake system deps via `npx playwright install-deps`.
+22. ✅ **Browser install** via `npx playwright install --with-deps` or the
+    official Docker image.
+23. ✅ **Quarantine**: `test.skip(!!process.env.CI, 'TICKET-123: flaky on CI')`
+    or `test.fixme`, always with a ticket.
+24. ✅ **Docker image**: `mcr.microsoft.com/playwright:v1.66.1-noble` for CI —
+    the tag must match your `@playwright/test` version exactly — OR install
+    system deps via `npx playwright install-deps`.
 
 ## Canonical patterns
 
@@ -110,7 +118,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : '50%',
   reporter: process.env.CI
-    ? [['github'], ['html'], ['junit', { outputFile: 'results.xml' }]]
+    ? [['github'], ['blob'], ['junit', { outputFile: 'results.xml' }]]
     : 'list',
   use: {
     baseURL: process.env.BASE_URL ?? 'http://localhost:5173',
@@ -144,7 +152,7 @@ test('user can sign in', async ({ page }) => {
 
 ```ts
 // tests/e2e/fixtures.ts
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { LoginPage } from './pages/login.page';
 
 type Fixtures = { authedPage: Page; loginPage: LoginPage };
@@ -166,7 +174,7 @@ export { expect };
 
 ```ts
 // tests/e2e/pages/login.page.ts
-import { Page, Locator, expect } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export class LoginPage {
   readonly email: Locator;
@@ -203,11 +211,14 @@ test('shows empty state', async ({ page }) => {
 
 ```ts
 import AxeBuilder from '@axe-core/playwright';
+import { test, expect } from '@playwright/test';
 
-test('home has no WCAG violations', async ({ page }) => {
+test('home has no critical WCAG 2.1 AA violations', async ({ page }) => {
   await page.goto('/');
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter(v => v.impact === 'critical')).toEqual([]);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations.filter((v) => v.impact === 'critical')).toEqual([]);
 });
 ```
 
@@ -219,17 +230,35 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        shard: [1/4, 2/4, 3/4, 4/4]
+        shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps
-      - run: npx playwright test --shard=${{ matrix.shard }}
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.shard }}   # must be unique per shard
+          path: blob-report/
+
+  merge-reports:
+    if: ${{ !cancelled() }}
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with: { path: all-blob-reports, pattern: blob-report-*, merge-multiple: true }
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-artifact@v7
         with: { name: html-report, path: playwright-report/ }
 ```
 
@@ -238,8 +267,8 @@ jobs:
 - ❌ `page.waitForTimeout(500)` — flaky and slow. Use web-first assertions.
 - ❌ CSS / XPath selectors when a role + label works — fragile to markup
   changes.
-- ❌ `await page.locator(...)` (returns Locator — not await of an element
-  handle). Use `await page.locator(...).click()` (auto-wait handles it).
+- ❌ `await page.locator(...)` — `locator()` is synchronous and does nothing by
+  itself; await the action or assertion (`await page.locator(...).click()`).
 - ❌ Sharing `page` across tests—potentially slow and order-dependent tests.
 - ❌ `beforeAll` mutating a shared DB — leaks state. Use per-test fixture.
 - ❌ Forgetting `--with-deps` in CI dockerfile/installs — browsers fail to
@@ -248,14 +277,13 @@ jobs:
   staging env with seeded data.
 - ❌ Visual regression without retries + reviewer flow — generates 1000s of
   false positives on first image-render diffs.
-- ❌ Storing `storageState.json` with real PII in the repo — it contains
-  session tokens; never commit.
+- ❌ Committing the `storageState` file — it contains session tokens.
 - ❌ Parallel DB writes colliding — use unique usernames per test via
   `Date.now()` or worker index in fixture.
 
 ## Testing & validation
 
-- `npx playwright test` runs all configured projects sequentially in CI.
+- `npx playwright test` runs all configured projects.
 - `npx playwright test --grep "login"` filters by title.
 - `npx playwright test --ui` opens the UI mode for local dev.
 - `npx playwright show-report` opens HTML report; `show-trace trace.zip` for
@@ -271,15 +299,15 @@ jobs:
 - **Workers**: default `50%` of cores; full parallel may exhaust memory on a
   small machine. Set explicit `workers: 4` in CI for predictability.
 - **Shards**: split suite into 4-8 shards (one matrix job each) to reduce wall
-  time by Nx; merges via `npx playwright merge-reports --reporter html ./blob-report`.
+  time; merge the blob reports in a final job (see the CI pattern above).
 - **projects** filter by folder or test annotation `@smoke` to run smoke in
   fast pipelines vs full in nightly.
 - **Dependency install** in CI: prefer the Microsoft Docker image
-  (`mcr.microsoft.com/playwright:v1.x-jammy`).
-- **Browser install cache**: cache `~/.cache/ms-playwright` in CI to skip
-  per-run downloads.
-- **Storage state**: avoid repeated logins — once-run `globalSetup` saves
-  the session.
+  (`mcr.microsoft.com/playwright:v<version>-noble`).
+- **Browser install cache**: restoring a cache takes about as long as the
+  download, and system deps can't be cached; prefer the Docker image.
+- **Storage state**: avoid repeated logins — a setup project saves the session
+  once.
 - **`connectOptions` / CDP**: reuse existing browser in a remote grid for
   sharded cloud (e.g., BrowserStack).
 
@@ -305,7 +333,7 @@ jobs:
 - CI generators: https://playwright.dev/docs/ci
 - Trace viewer: https://playwright.dev/docs/trace-viewer
 - HTML reporter: https://playwright.dev/docs/test-reporters#html-reporter
-- Sharding: https://playwright.dev/docs/test-advanced#sharded-tests
+- Sharding: https://playwright.dev/docs/test-sharding
 - @axe-core/playwright: https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright
 - Codegen: https://playwright.dev/docs/codegen
 - VSCode extension: https://playwright.dev/docs/getting-started-vscode

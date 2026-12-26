@@ -134,7 +134,7 @@ class CheckoutFlow(SequentialTaskSet):
     @task
     def checkout(self):
         self.client.post("/api/checkout", json={"payment": "pix"}, name="checkout/submit")
-        self.interrupt()  # OBRIGATÓRIO: volta ao User após sequência completa
+        self.interrupt()  # devolve o controle ao User; sem isto a sequência recomeça
 ```
 
 ## Custom LoadTestShape — Controle Total da Carga
@@ -167,6 +167,7 @@ class StagesShape(LoadTestShape):
 ```python
 # data/payloads.py
 import csv
+import itertools
 from locust import HttpUser, task, between
 
 # Carrega CSV uma vez na memória — compartilhado entre todos os users
@@ -174,15 +175,23 @@ _users_data = []
 with open("tests/performance/data/users.csv") as f:
     _users_data = list(csv.DictReader(f))
 
+# O Locust não numera os users; um contador do módulo dá um índice a cada um.
+# Ele é por processo: no modo distribuído, separe o CSV por worker.
+_user_index = itertools.count()
+
 class ParametrizedUser(HttpUser):
     wait_time = between(1, 2)
 
     def on_start(self):
-        # Distribui dados por user ID (evita colisão entre greenlets)
-        user_data = _users_data[self.user_id % len(_users_data)]
+        # Uma linha do CSV por user (evita colisão entre greenlets)
+        user_data = _users_data[next(_user_index) % len(_users_data)]
         resp = self.client.post("/auth/login", json=user_data, name="auth/login")
         self.token = resp.json()["token"]
         self.client.headers["Authorization"] = f"Bearer {self.token}"
+
+    @task
+    def list_orders(self):
+        self.client.get("/api/orders", name="orders/list")
 ```
 
 ## Validação de Resposta com catch_response
@@ -223,7 +232,6 @@ loglevel = INFO
 
 ```yaml
 # docker-compose.perf.yml
-version: "3"
 services:
   master:
     image: locustio/locust
@@ -246,8 +254,10 @@ services:
     command: -f /mnt/locust/locustfile.py --worker --master-host=master
     deploy:
       replicas: 4
-    environment:
+    environment:   # os users rodam nos workers, então eles precisam das credenciais
       - BASE_URL=${BASE_URL}
+      - TEST_USER=${TEST_USER}
+      - TEST_PASS=${TEST_PASS}
 ```
 
 ## CI/CD — GitHub Actions
@@ -264,8 +274,8 @@ jobs:
   locust:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install locust
       - name: Run Locust
@@ -274,11 +284,12 @@ jobs:
           TEST_USER: ${{ secrets.TEST_USER }}
           TEST_PASS: ${{ secrets.TEST_PASS }}
         run: |
+          mkdir -p reports
           locust -f tests/performance/locustfile.py \
             --headless -u 50 -r 5 --run-time 5m \
             --html reports/report.html \
             --csv reports/locust
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: locust-reports
@@ -289,13 +300,15 @@ jobs:
 
 ### Métricas Nativas Importantes
 
+Atributos de `environment.stats.total` (ou `environment.stats.get(name, method)`):
+
 | Métrica          | O que mede |
 |------------------|------------|
 | `avg_response_time` | Tempo médio de resposta (ms) |
 | `min_response_time` | Menor tempo de resposta |
 | `max_response_time` | Maior tempo de resposta |
 | `median_response_time` | Mediana (p50) |
-| `response_times[95]` | Percentil 95 |
+| `get_response_time_percentile(0.95)` | Percentil 95 (ms) |
 | `num_requests`   | Total de requisições |
 | `num_failures`   | Total de falhas |
 | `current_rps`    | Requisições por segundo atuais |
@@ -347,7 +360,7 @@ wait_time = constant_throughput(0.1)  # mantém 0.1 task/s por user
 |------|----------|
 | Não nomear requests | Sempre use `name=` em todo `client.get/post/...` |
 | Usar `assert` em vez de `catch_response` | Use `with client.get(..., catch_response=True) as r:` |
-| Esquecer `self.interrupt()` no SequentialTaskSet | OBRIGATÓRIO no final do fluxo ou o loop trava |
+| Esquecer `self.interrupt()` em TaskSet aninhado | Sem ele o user repete o TaskSet para sempre e nunca volta às outras tasks |
 | Hardcode de URLs e credenciais | Use `os.getenv()` — nunca hardcode secrets |
 | Sem think time (`wait_time`) | Adicione `between(1, 3)` para simular comportamento real |
 | Single locustfile monolítico | Separe por tipo: smoke, load, stress, soak |

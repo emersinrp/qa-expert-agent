@@ -27,7 +27,7 @@ description: |
   Context: User asks for load testing advice.
   user: "Preciso fazer load test da API. k6 ou Locust?"
   assistant: Dispatch qa-expert. Asks clarifying question about team's language (JS vs Python) then loads tests-back-performance-k6 OR tests-back-performance-locust accordingly.
-  <commentary>Performance test choice -> k6 / locust skills (already installed in ~/.agents).</commentary>
+  <commentary>Performance test choice -> k6 / locust skills.</commentary>
   </example>
 
   <example>
@@ -74,7 +74,7 @@ Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
 - **Mobile E2E** (Flutter `integration_test`, iOS `XCUITest`, RN `Detox`,
   or Maestro cross-platform)                                                  → `mobile-tests`
 - **BrowserStack** device farm — running mobile E2E on real cloud devices,
-  App Automate capabilities, App Live interactive sessions, Local/Gateway
+  App Automate capabilities, App Live interactive sessions, Local
   tunnel, CI integration                                                     → `browserstack`
 - **Test dashboards / reporting** (aggregate JUnit/Allure, HTML, trends)     → `test-dashboards`
 
@@ -87,7 +87,7 @@ Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
 - `@pact-foundation/*` or `pact/` → `pact-contract`
 - `import … 'k6'` → `tests-back-performance-k6` · `locustfile.py` →
   `tests-back-performance-locust` · `*.jmx` → `jmeter`
-- `@axe-core/*` → `a11y-axe`
+- `@axe-core/*`, `cypress-axe`, `jest-axe` → `a11y-axe`
 - `integration_test/` (Flutter), XCUITest target, Detox (`.detoxrc*`),
   `*.maestro` / `maestro/` → `mobile-tests`
 - `browserstack.yml` or `bstack:options` → `browserstack`
@@ -125,7 +125,7 @@ If unclear, ask ONE short clarifying question. Common splits:
    - k6: `k6 run script.js`
    - Locust: `locust -f locustfile.py --headless -u 1 -r 1 --run-time 10s`
    - JMeter: `jmeter -n -t plan.jmx -l out.jtl`
-   - axe: part of the E2E run via `@axe-core/playwright` or `@axe-core/cypress`
+   - axe: part of the E2E run via `@axe-core/playwright` or `cypress-axe`
    - Pact: consumer `npm test` (pact tests), provider verify step
      `npm run pact:verify`
    - XCUITest: `xcodebuild test -scheme <scheme>`

@@ -26,9 +26,11 @@ results**, this skill turns those artifacts into something a human reads.
 | Performance time-series (RPS, p95, VUs over time) | **k6 web dashboard** or **k6 → InfluxDB/Prometheus → Grafana** |
 | Inline PR annotations + a job summary in CI | **GitHub Actions** summary + `dorny/test-reporter` |
 
-Every runner in this bundle can emit **JUnit XML** (`--reporters junit`,
-Surefire, `pytest --junitxml`, `k6 --out ...`, Newman `--reporters junit`), so
-the universal path below works regardless of stack.
+Almost every runner in this bundle can emit **JUnit XML** (Playwright and
+Cypress `junit` reporter, Surefire, `pytest --junitxml`, Newman `--reporters
+junit`), so the universal path below works regardless of stack. k6 has no JUnit
+`--out`; write it from `handleSummary()` with `jUnit()` from
+`https://jslib.k6.io/k6-summary/0.1.0/index.js`.
 
 ## Project structure (canonical)
 
@@ -112,8 +114,9 @@ def summarize(cases):
     failed = sum(c["status"] == "failed" for c in cases)
     skipped = sum(c["status"] == "skipped" for c in cases)
     duration = sum(c["time"] for c in cases)
-    rate = (passed / total * 100) if total else 0.0
-    return {"total": total, "passed": passed, "failed": failed,
+    executed = passed + failed  # a skipped test says nothing about quality
+    rate = (passed / executed * 100) if executed else 0.0
+    return {"total": total, "executed": executed, "passed": passed, "failed": failed,
             "skipped": skipped, "duration": round(duration, 3), "pass_rate": round(rate, 1)}
 
 
@@ -226,7 +229,7 @@ def main():
         json.dump(history, open(args.history, "w"), indent=2)
 
     open(args.out, "w").write(render(summary, cases, files, history, args.top))
-    print(f"{args.out}: {summary['passed']}/{summary['total']} passed "
+    print(f"{args.out}: {summary['passed']}/{summary['executed']} passed "
           f"({summary['pass_rate']}%), {summary['failed']} failed, {summary['skipped']} skipped")
     if args.fail_under is not None and summary["pass_rate"] < args.fail_under:
         print(f"pass-rate {summary['pass_rate']}% < --fail-under {args.fail_under}%", file=sys.stderr)
@@ -245,6 +248,10 @@ python3 tools/junit_dashboard.py "reports/**/*.xml" -o dashboard.html \
   --history .junit-history.json --top 10
 # open dashboard.html — no server needed. --fail-under 95 turns it into a CI gate.
 ```
+
+The pass-rate counts **executed** tests only (passed + failed). Skipped tests
+are listed separately; a run where everything was skipped scores 0% and fails
+`--fail-under`.
 
 ## Best practices checklist
 
@@ -316,11 +323,12 @@ K6_PROMETHEUS_RW_SERVER_URL=http://localhost:9090/api/v1/write k6 run -o experim
   run: |
     python3 tools/junit_dashboard.py "reports/**/*.xml" -o dashboard.html \
       --history .junit-history.json | tee -a "$GITHUB_STEP_SUMMARY"
-- uses: actions/upload-artifact@v4
+- uses: actions/upload-artifact@v7
   if: always()
   with: { name: test-dashboard, path: dashboard.html }
-# inline PR annotations from the same JUnit XML:
-- uses: dorny/test-reporter@v1
+# inline PR annotations from the same JUnit XML
+# (the job needs `permissions: { contents: read, checks: write }`):
+- uses: dorny/test-reporter@v3
   if: always()
   with: { name: tests, path: 'reports/**/*.xml', reporter: java-junit }
 ```
@@ -345,7 +353,8 @@ K6_PROMETHEUS_RW_SERVER_URL=http://localhost:9090/api/v1/write k6 run -o experim
 ## Testing & validation
 
 - Generator self-check: `python3 tools/junit_dashboard.py "reports/*.xml" -o d.html`
-  then open `d.html`; the printed line (`x/y passed (z%)`) must match the runners.
+  then open `d.html`; the printed line (`x/y passed (z%)`, where y excludes
+  skipped tests) must match the runners.
 - Feed a **known** JUnit XML (n passed / m failed) and assert the totals render.
 - Confirm a malformed or DTD-bearing file is **skipped with a warning**, not
   crashing or expanding.

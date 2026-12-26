@@ -1,6 +1,6 @@
 ---
 name: browserstack
-description: Use this skill for BrowserStack App Automate (mobile E2E on real devices) and App Live (manual/interactive mobile testing) — uploading apps, configuring capabilities (bstack:options), running XCUITest / Espresso / Detox / Appium suites on cloud, parallel sharding, local testing tunnel (Local/Gateway), CI integration, screenshots and video artifacts, observability dashboard. Trigger on "BrowserStack", "App Automate", "App Live", "bstack:options", "browserstack local", "browserstack appium", "browserstack xcuitest", "browserstack espresso", "browserstack detox", "BS_USER", "BS_ACCESS_KEY". Use ONLY for BrowserStack device-farm work; for local mobile E2E authoring use mobile-tests skill, for guidance picking a device farm use mobile-tests skill.
+description: Use this skill for BrowserStack App Automate (mobile E2E on real devices) and App Live (manual/interactive mobile testing) — uploading apps, configuring capabilities (bstack:options), running XCUITest / Espresso / Detox / Appium suites on cloud, parallel sharding, local testing tunnel (BrowserStack Local), CI integration, screenshots and video artifacts, observability dashboard. Trigger on "BrowserStack", "App Automate", "App Live", "bstack:options", "browserstack local", "browserstack appium", "browserstack xcuitest", "browserstack espresso", "browserstack detox", "browserstack.yml", "BROWSERSTACK_ACCESS_KEY". Use ONLY for BrowserStack device-farm work; for local mobile E2E authoring use mobile-tests skill, for guidance picking a device farm use mobile-tests skill.
 ---
 
 # BrowserStack Best Practices (App Automate + App Live)
@@ -11,345 +11,308 @@ description: Use this skill for BrowserStack App Automate (mobile E2E on real de
 | --- | --- |
 | Run mobile E2E on real iOS / Android devices in CI | Local emulator/simulator dev loop (faster + free; use mobile-tests skill) |
 | Verify parity across dozens of device/OS combos without buying hardware | Visual regression on web (use Percy / Chromatic — different products) |
-| Manual QA needs interactive access to a real device they don't own | Need to test on a device with specific carrier / SIM not in BrowserStack catalog |
+| Manual QA needs interactive access to a real device they don't own | Need a device, carrier or SIM that is not in the BrowserStack catalog |
 | Reproduce a bug reported on a specific device/OS combination | Need raw Instruments / Android profiler traces (not fully exposed in cloud) |
 
 ## Core stack & versions
 
-- **BrowserStack App Automate**: cloud execution of `XCUITest` (iOS),
-  `Espresso` / `UIAutomator2` (Android), `Detox` (RN), `Appium` (cross).
-- **BrowserStack App Live**: interactive manual sessions on real devices
-  (upload app + scroll/swipe via browser).
-- **BrowserStack Local** (formerly `LocalClient`) and the newer
-  **BrowserStack Gateway** — tunnels between cloud session and your
-  private network when the app talks to internal/test APIs.
-- REST API: `https://api-cloud.browserstack.com/` for app upload,
-  build status, device list, builds/sessions retrieval. Auth = HTTP Basic
-  `USERNAME:ACCESS_KEY`.
-- CLI: `BrowserStackLocal` binary (replaced by Gateway for some flows).
-- Capability namespace: `bstack:options` block inside `MutableCapabilities`
-  (Selenium 4 / Appium-like). Carries credentials, project, session name,
-  device list, etc.
+- **App Automate**: runs `Appium`, `XCUITest` (iOS), `Espresso` (Android) and
+  `Detox` (Android only, beta) suites on real devices.
+- **App Live**: interactive manual sessions on real devices in the browser.
+- **BrowserStack SDK** (`browserstack-node-sdk`, plus Java/Python equivalents):
+  the simplest way to run Appium suites. It reads `browserstack.yml` and
+  handles the app upload, the device matrix and the Local tunnel.
+- **BrowserStack Local**: tunnel that lets a cloud device reach a private or
+  internal environment.
+- **REST API**: `https://api-cloud.browserstack.com/app-automate/...`, HTTP
+  Basic auth with `USERNAME:ACCESS_KEY`.
+- **Capabilities**: W3C keys (`platformName`, `appium:*`) at the top level;
+  BrowserStack's own keys inside `bstack:options`.
 
 ## Project structure (canonical)
 
 ```
 project/
+├── browserstack.yml                   # SDK config: app, devices, tunnel (no secrets)
 ├── browserstack/
-│   ├── configs/
-│   │   ├── xcuitest.json             # capabilities for XCUITest runs
-│   │   ├── espresso.json             # capabilities for Android Espresso runs
-│   │   ├── detox.json                # capabilities for RN Detox runs
-│   │   └── appium.json                # capabilities for Appium (cross)
-│   ├── upload_app.sh                  # curl to upload .ipa/.apk/.aab
-│   └── README.md                      # how to run / rotate credentials
-├── .github/workflows/mobile-e2e.yml   # CI that triggers BrowserStack runs
-└── browserstack.env.example
+│   ├── upload_app.sh                  # REST upload (.ipa/.apk/.aab)
+│   └── run_xcuitest.sh                # REST build trigger (XCUITest/Espresso)
+└── .github/workflows/mobile-e2e.yml   # CI that triggers BrowserStack runs
 ```
-
-Capabilities as JSON in `browserstack/configs/` so they are diff-friendly and
-lang-agnostic. The CI job loads them and passes via `--config-file`
-(equivalent varies per runner).
 
 ## Best practices checklist
 
-1. ✅ **Credentials via env, never JSON files committed.** `BROWSERSTACK_USERNAME`
-   + `BROWSERSTACK_ACCESS_KEY`; `bstack:options` reads them at runtime in CI.
-2. ✅ Use **named `bstack:options`** sub-object in capabilities — sensible
-   values like `projectName`, `buildName`, `sessionName` (incl. git SHA),
-   `app`, `device`, `osVersion`, `realDevice: true`. rrename sessions by
-   feature for the dashboard.
-3. ✅ Always include the **git SHA** in `buildName`: `"orders-api #${GIT_SHA}"`
-   → dashboard links build → CI run → commit.
-4. ✅ Prefer **`realDevice: true`** — coverage parity with production; simulators/emulators
-   miss carrier, sensor, and some GPU/rendering behaviors.
-5. ✅ **Pin device + OS version** explicitly (`device: "iPhone 14", osVersion: "17"`)
-   — `deviceName`'s `"*"` wildcard is convenient but produces flaky cross-run
-   comparisons; pin the matrix for regression suites.
-6. ✅ Run a **`matrix`** of devices via parallel capabilities files; the API
-   accepts an array of capability objects to spawn parallel sessions.
-7. ✅ **App upload once per CI run** — upload `.ipa`/`.apk` once via the
-   REST API, get back `bs://<app_id>`, then reference that URL across all
-   parallel sessions. Re-uploading per session wastes minutes.
-8. ✅ Use the **`Custom ID`** feature (`custom_id` in upload endpoint params)
-   to give your app a stable URL across runs: `custom_id=myteam-ordersapp-staging`
-   → subsequent uploads with the same custom_id re-point; CI fetches
-   `bs://myteam-ordersapp-staging`.
-9. ✅ The **Local / Gateway tunnel is opt-in per session**: set
-   `localTesting: true` in `bstack:options`. Only enable when the build
-   needs to hit internal env; otherwise skip — saves bandwidth and cold-start.
-10. ✅ Start the **BrowserStackLocal binary before** the test run and
-    **stop after** — plugin via CI teardown hook so both ends of the tunnel
-    are torn down together.
-11. ✅ With BrowserStack Gateway (newer), tunnel is one binary that auto-handles
-    reconnection; prefer Gateway over the legacy Local binary when available.
-12. ✅ **Network logs, device logs, screenshots, video** are captured
-    automatically when `debug: true`, `networkLogs: true`,
-    `deviceLogs: true` are set in `bstack:options`. Use sparingly in CI
-    (space/bandwidth) — enable `debug` only for known-flaky sharded runs.
-13. ✅ **Timeouts**: `idleTimeout` (max session idle) and `networkTimeout`
-    have default caps — override only when your suite is reliably slower
-    than default; never raise above 300s without a measured reason.
-14. ✅ **Parallelism**: App Automate splits based on the array length of
-    capabilities submitted at once. Target 10-50 parallel slots depending
-    on your team plan; overcommit beyond plan limit → queueing → false
-    test failures.
-15. ✅ **Retries**: BrowserStack does NOT auto-retry failing sessions by
-    default. Use `bstack:options.retries` (UIA-style) OR add a 1-retry
-    wrapper in CI: `if !run; then run; fi`. Track flake count in the
-    dashboard.
-16. ✅ **Quarantine flaky tests** by gating specific specs behind a
-    branch flag; combine with BrowserStack's flake tag in sessionName:
-    `"login (flake=high)"`.
-17. ✅ **App Live for manual triage**: when a CI run fails on a specific
-    device/OS, link to an App Live session at the same combo from the pull
-    request report so the reviewer can spin that exact device immediately.
-18. ✅ **App Live session milestones**: use the `marker` button within the
-    session to tag steps (`login → submit → success`) — appears in the
-    session report and becomes the basis of an automated test script.
-19. ✅ **Master device list** via REST: `GET
-    https://api-cloud.browserstack.com/app-automate/devices.json` —
-    cache the result weekly (devices change monthly). CI lints new devices
-    into the matrix.
-20. ✅ Tie **`sessionName` to a user-readable test identifier** (feature +
-    device), e.g. `"Login flow — iPhone 14 iOS 17"`. Dashboard heavy-use
-    and reviewers bless you later.
-21. ✅ For Detox: build detector is `.test.apk`/`.app`; run Detox on
-    BrowserStack via the `detox test --configuration browserstack.release`
-    + custom ` detox.config.js` `launchArgs` exposing BS creds + ssh.
-22. ✅ For XCUITest: run on BrowserStack via `xcuitest-runner` CLI or via
-    the `xcodebuild test -scheme ... -destination platform=...` and specify
-    `BROWSERSTACK_*` env, BS uploads tests **+** app together automatically
-    when run via their CLI.
-23. ✅ For Espresso **only upload the test apk and the app apk separately**
-    via REST and reference both in capabilities (`app` + `testApp`).
-24. ✅ **Session tagging REST endpoint** can update a session post-run:
-    `PATCH /app-automate/sessions/:id.json` → set `status=failed/passed`
-    for clean reporting.
-25. ✅ For Latency-sensitive tests: pick a region closer to your backend
-    (`bstack:options.region: "EU"` if backend EU).
+1. ✅ **Credentials via env, never in committed files**: `BROWSERSTACK_USERNAME`
+   and `BROWSERSTACK_ACCESS_KEY`, from CI secrets.
+2. ✅ Set **`projectName`, `buildName` and `sessionName`** in every run. Name
+   sessions by feature so the dashboard is searchable.
+3. ✅ Include the **git SHA** in `buildName`: `"orders-app 3f2a1c9"` → links
+   dashboard build → CI run → commit.
+4. ✅ **Pin device + OS version** (`iPhone 14` / `16`) for regression suites, so
+   two runs are comparable.
+5. ✅ Take device names from the API
+   (`GET /app-automate/devices.json`), not from memory: the catalog changes
+   and names must match exactly.
+6. ✅ **Upload the app once per CI run**, then use the returned
+   `bs://<app_id>` in every parallel session.
+7. ✅ Use **`custom_id`** for a stable name across uploads. Reference it as the
+   plain name (`"appium:app": "orders-app-staging"`), without the `bs://`
+   prefix.
+8. ✅ In CI prefer the exact **`app_url`** of that run: a `custom_id` points to
+   the latest upload, so two concurrent builds can swap apps.
+9. ✅ **Local tunnel only when needed**: set `local: true` in `bstack:options`
+   when the app must reach an internal environment.
+10. ✅ Give each CI job a unique **`localIdentifier`**, and pass the same value
+    to the tunnel and to the capabilities.
+11. ✅ **Stop the tunnel** in a step that always runs (`if: ${{ always() }}`).
+12. ✅ **Evidence**: `networkLogs: true`, `deviceLogs: true` and `debug: true`
+    (screenshots per command). `networkLogs` can capture tokens and personal
+    data, so enable it on purpose.
+13. ✅ **`idleTimeout`** defaults to 90 s and accepts up to 300 s. Raise it only
+    for a measured reason; a slow test needs fixing, not a longer timeout.
+14. ✅ **Parallelism is limited by the plan**: match the runner's worker count
+    to your parallel slots. Extra sessions queue.
+15. ✅ **Retry in the test runner**, at most once, and report what passed only
+    on retry as flaky.
+16. ✅ **Report the status**: Appium sessions do not know whether your
+    assertions passed. The SDK sets it; without the SDK, call `PUT
+    /app-automate/sessions/<session-id>.json`.
+17. ✅ **XCUITest / Espresso** need two uploads, the app and the test suite,
+    and one build request that references both.
+18. ✅ **App Live for triage**: when CI fails on one device/OS, reproduce it by
+    hand on the same combination.
 
 ## Canonical patterns
 
-### Capabilities JSON (Appium, iOS, single session)
+### Appium with the BrowserStack SDK (`browserstack.yml`)
 
-```json
-{
-  "platformName": "iOS",
-  "automationName": "XCUITest",
-  "app": "bs://myteam-ordersapp-staging",
-  "deviceName": "iPhone 14",
-  "platformVersion": "17",
-  "realDevice": "true",
-  "bstack:options": {
-    "projectName": "orders-api",
-    "buildName": "orders-api #${GIT_SHA}",
-    "sessionName": "Login flow — iPhone 14 iOS 17",
-    "userName": "${BROWSERSTACK_USERNAME}",
-    "accessKey": "${BROWSERSTACK_ACCESS_KEY}",
-    "localTesting": "true",
-    "networkLogs": "true",
-    "deviceLogs": "true",
-    "debug": "false",
-    "idleTimeout": "120",
-    "region": "US"
-  }
-}
+```yaml
+# userName / accessKey come from BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY
+projectName: orders-app
+buildName: orders-app-e2e
+app: ./app/build/outputs/apk/staging/app-staging.apk
+platforms:
+  - platformName: android
+    deviceName: Google Pixel 7 Pro
+    platformVersion: "13.0"
+  - platformName: android
+    deviceName: Samsung Galaxy S22 Ultra
+    platformVersion: "12.0"
+browserstackLocal: false        # true only to reach a private environment
+debug: true
+networkLogs: false
+```
+
+Run a Node suite with `npx browserstack-node-sdk <your usual test command>`.
+
+### Appium capabilities without the SDK
+
+```ts
+const capabilities = {
+  platformName: 'ios',
+  'appium:automationName': 'XCUITest',
+  'appium:deviceName': 'iPhone 14 Pro Max',
+  'appium:platformVersion': '16',
+  'appium:app': process.env.BROWSERSTACK_APP,        // bs://<app_id> or a custom_id
+  'bstack:options': {
+    userName: process.env.BROWSERSTACK_USERNAME,
+    accessKey: process.env.BROWSERSTACK_ACCESS_KEY,
+    projectName: 'orders-app',
+    buildName: `orders-app ${process.env.GIT_SHA}`,
+    sessionName: 'Login flow',
+    local: true,
+    localIdentifier: process.env.BROWSERSTACK_LOCAL_IDENTIFIER,
+    deviceLogs: true,
+    idleTimeout: 90,
+  },
+};
 ```
 
 ### App upload via REST (shell)
 
 ```bash
 #!/usr/bin/env bash
-# browserstack/upload_app.sh
+# browserstack/upload_app.sh <app path> [custom_id] → prints the bs:// url
 set -euo pipefail
 
-APP_PATH="$1"
-CUSTOM_ID="${2:-myteam-ordersapp-staging}"
-
-curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" \
+curl --fail-with-body -sS -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" \
   -X POST "https://api-cloud.browserstack.com/app-automate/upload" \
-  -F "file=@$APP_PATH" \
-  -F "custom_id=$CUSTOM_ID"
-# Response: { "app_url": "bs://abc...", "custom_id": "myteam-ordersapp-staging" }
-# Stable id keeps returning that custom_id; CI uses `bs://myteam-ordersapp-staging`.
+  -F "file=@$1" \
+  -F "custom_id=${2:-orders-app-staging}" | jq -er .app_url
 ```
 
-### BrowserStackLocal tunnel in CI (GitHub Actions)
+### CI with the Local tunnel (GitHub Actions)
 
 ```yaml
 jobs:
   mobile-e2e:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          # Install and start Local binary
-          wget -qO BrowserStackLocal.zip \
-            "https://www.browserstack.com/browserstack-local/BrowserStackLocal-darwin-x64.zip"
-          unzip -q BrowserStackLocal.zip
-          ./BrowserStackLocal --key $BROWSERSTACK_ACCESS_KEY \
-            --local-identifier "orders-${{ github.sha }}" &
-          echo $! > local.pid
-      - run: ./browserstack/upload_app.sh app/build/outputs/apk/staging/app-staging.apk
-      - run: mvn test -Dsuite=mobile -DBROWSERSTACK_LOCALID="orders-${{ github.sha }}"
-      - if: always()
-        run: kill $(cat local.pid)
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      # These steps receive secrets: replace @master with a reviewed commit SHA
+      - uses: browserstack/github-actions/setup-env@master
+        with:
+          username: ${{ secrets.BROWSERSTACK_USERNAME }}
+          access-key: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+      - uses: browserstack/github-actions/setup-local@master
+        with: { local-testing: start, local-identifier: random }
+      - name: Upload the app and run the suite
+        env:
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          # APP_PATH: the .apk/.ipa produced by your build job
+          BROWSERSTACK_APP="$(./browserstack/upload_app.sh "$APP_PATH" "orders-app-$GIT_SHA")"
+          export BROWSERSTACK_APP
+          npm run test:e2e      # reads BROWSERSTACK_APP and BROWSERSTACK_LOCAL_IDENTIFIER
+      - uses: browserstack/github-actions/setup-local@master
+        if: ${{ always() }}
+        with: { local-testing: stop }
 ```
 
-### XCUITest runner (Swift)
+### XCUITest build via REST
 
-```swift
-// AppUITests/BrowserStackTests.swift
-import XCTest
+The tests are ordinary XCUITest code (see the `mobile-tests` skill); nothing in
+Swift is BrowserStack-specific.
 
-final class BrowserStackTests: XCTestCase {
-  override class var runsForEachTargetUIState: Bool { false }
-
-  func testLogin() {
-    let app = XCUIApplication()
-    app.launchEnvironment["API_BASE_URL"] = "https://staging.example.com"
-    app.launch()
-
-    app.textFields["Email"].tap()
-    app.textFields["Email"].typeText("a@b.com\n")
-
-    let pwd = app.secureTextFields["Password"]
-    pwd.tap(); pwd.typeText("secret123\n")
-
-    app.buttons["Sign In"].tap()
-    XCTAssertTrue(app.staticTexts["Welcome"].waitForExistence(timeout: 8))
-  }
-}
-```
-
-Run on BrowserStack:
 ```bash
-BS_APP_URL=bs://myteam-ordersapp-staging
-BS_TEST_PACKAGE=RunnerTests.zip   # ZIP with XCTest run plan
-curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" \
-  -X POST "https://api-cloud.browserstack.com/app-automate/xcuitest/test-suite" \
-  -F "file=@$BS_TEST_PACKAGE"
+#!/usr/bin/env bash
+# browserstack/run_xcuitest.sh <App.ipa> <UITests-Runner.zip>
+set -euo pipefail
+API="https://api-cloud.browserstack.com/app-automate/xcuitest/v2"
+bs() { curl --fail-with-body -sS -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" "$@"; }
+
+APP_URL="$(bs -X POST "$API/app" -F "file=@$1" | jq -er .app_url)"
+SUITE_URL="$(bs -X POST "$API/test-suite" -F "file=@$2" | jq -er .test_suite_url)"
+
+jq -n --arg app "$APP_URL" --arg suite "$SUITE_URL" \
+  '{app: $app, testSuite: $suite, devices: ["iPhone 14-16"], project: "orders-app"}' |
+  bs -X POST "$API/build" -H "Content-Type: application/json" -d @-
 ```
 
-### Detox config (RN)
+The request returns a `build_id` right away. Poll `GET $API/builds/<build_id>`
+until it finishes and fail the CI job unless its status is `passed`. Espresso
+works the same way under `/app-automate/espresso/v2`, with devices such as
+`"Google Pixel 7-13.0"`.
+
+### Detox (Android only, beta)
+
+BrowserStack needs its own Detox build. In `package.json`:
+
+```json
+{ "devDependencies": { "detox": "npm:@browserstack/detox@20.51.3-cloud.0" } }
+```
+
+Upload the app to `/app-automate/detox/v2/android/app` and the test client to
+`/app-automate/detox/v2/android/app-client`, then:
 
 ```js
 // detox.config.js
 module.exports = {
+  testRunner: { args: { $0: 'jest', config: 'e2e/jest.config.js' } },
+  apps: {
+    'android.cloud': {
+      type: 'android.cloud',
+      app: process.env.BROWSERSTACK_APP,
+      appClient: process.env.BROWSERSTACK_APP_CLIENT,
+    },
+  },
+  devices: {
+    cloud: {
+      type: 'android.cloud',
+      device: { name: 'Samsung Galaxy S22', osVersion: '12.0' },
+    },
+  },
   configurations: {
-    "browserstack.android": {
-      type: "android.android",
-      binaryPath: "Android/app.apk",
-      build: "...",
-      artifactsLocation: "artifacts/",
-      testBinaryPath: "Android/app_test.apk",
-      device: {
-        type: "android.browserstack",
-        device: "Google Pixel 7",
-        osVersion: "13",
-        browserstackOptions: {
-          userName: process.env.BROWSERSTACK_USERNAME,
-          accessKey: process.env.BROWSERSTACK_ACCESS_KEY,
-          app: "bs://myteam-ordersapp-staging",
-          realDevice: true,
-          localTesting: true,
-        },
+    'android.cloud': {
+      device: 'cloud',
+      app: 'android.cloud',
+      cloudAuthentication: {
+        username: process.env.BROWSERSTACK_USERNAME,
+        accessKey: process.env.BROWSERSTACK_ACCESS_KEY,
+      },
+      session: {
+        server: 'wss://detox.browserstack.com/init',
+        project: 'orders-app',
+        build: `orders-app ${process.env.GIT_SHA}`,
+        name: 'Login flow',
       },
     },
   },
 };
 ```
-Run: `detox test -c browserstack.android --workers 4`.
+
+Run: `detox test -c android.cloud`. The integration is in beta: check the
+current guide before you change versions.
+
+### Set the session status (Appium without the SDK)
+
+```bash
+curl --fail-with-body -sS -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" \
+  -X PUT "https://api-cloud.browserstack.com/app-automate/sessions/$SESSION_ID.json" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "failed", "reason": "Welcome screen not shown"}'
+```
 
 ## Common pitfalls / anti-patterns
 
-- ❌ Hard-coding `BROWSERSTACK_ACCESS_KEY` in committed JSON or env files —
-  always CI secrets; rotate quarterly.
-- ❌ Uploading the same `.ipa`/`.apk` per session instead of per CI run —
-  adds minutes × slots; cache the `bs://` URL.
-- ❌ `device: "*"` wildcard for regression suites — different device per run
-  loses reproducibility; pin the matrix.
-- ❌ Forgetting to **stop BrowserStackLocal** in CI teardown → orphan
-  processes + tunnel stays open (billed/idle).
-- ❌ Routing prod URLs in a tunnel back from a real device — exposes prod
-  to device telemetry / cache poisoning. Use staging env.
-- ❌ Skipping `bstack:options.buildName`/`sessionName` — dashboard becomes
-  unsearchable over time; reviewers can't find the failing session.
-- ❌ Treating App Live sessions as E2E — manual; no CI gate. Use them for
-  triage, not as a regression layer.
-- ❌ Re-running a build via BrowserStack REST `POST /builds/:id/retry` and
-  expecting stable coverage if device list drifted between runs — pin devices.
-- ❌ For Espresso: not uploading `testApp` alongside `app` — runs fail with
-  cryptic "no instrumentation found".
-- ❌ Setting `networkLogs: true` globally — for high-volume sessions,
-  dashboard storage / bandwidth budget grows fast; enable per flaky spec.
-- ❌ Using `idleTimeout: 600` to mask slow tests — fix the slowness instead;
-  BrowserStack counts session time against your plan.
+- ❌ Hard-coding `BROWSERSTACK_ACCESS_KEY` in committed JSON, YAML or env files.
+- ❌ Uploading the same `.ipa`/`.apk` per session instead of per CI run.
+- ❌ Writing `bs://` in front of a `custom_id` — the prefix is only for the
+  generated app id.
+- ❌ Using `localTesting` as the capability — the key is `local`.
+- ❌ Downloading the macOS Local binary on a Linux runner. The official action
+  picks the right one.
+- ❌ Leaving the tunnel open after the run, or sharing one `localIdentifier`
+  between jobs.
+- ❌ Pointing device sessions at production — use a staging environment.
+- ❌ Treating "build triggered" as "tests passed" for XCUITest/Espresso: the
+  POST returns before the tests run.
+- ❌ Treating App Live sessions as E2E — they are manual; use them for triage.
+- ❌ Running the full matrix before one device is green.
 
 ## Testing & validation
 
-- After upload, sanity-check the recent app URL:
-  `GET https://api-cloud.browserstack.com/app-automate/recent_apps` —
-  confirm the latest custom_id points at your current SHA build.
-- **Smoke run before parallelization**: run the full suite on **one device**
-  with the new app version + new tests; only expand to the matrix once
-  green. The one-device smoke flags 80% of capability bugs.
-- **Device parity check**: pair a rare device (iPhone 14 Pro with iOS 17 beta)
-  with a mainstream one (iPhone 13 iOS 16) — catches regression introduced
-  by new OS only after parallelism.
-- **Tunnel health probe**: hit a localhost-only endpoint from inside the
-  device via the app → if it loads, the local tunnel works. Add this as a
-  `test local accessible` smoke spec.
-- **Session tagging** post-run: `PATCH /sessions/:id.json { "status": "passed" }`
-  keeps Batch dashboards accurate (CI may know pass/fail before the session
-  completed).
-- Weekly audit: list 5 highest-flake sessions; tag with `flake-review` and
-  open tickets.
+- After uploading, `GET /app-automate/recent_apps` shows the latest uploads;
+  confirm that yours is there.
+- **Smoke on one device first**; expand to the matrix once it is green.
+- **Tunnel probe**: make the first spec load something that exists only on the
+  internal environment. If it fails, the tunnel is the problem, not the app.
+- Compare one older and one newer OS version of the same platform in the matrix.
 
 ## Performance & tuning
 
-- **Parallel slots**: align to your plan; overcommit = queue + flake. Use
-  "Build Insights" panel to monitor real concurrency.
-- **Run identification**: tag by feature or service, not by team alone —
-  dashboard aggregations on feature enable faster triage.
-- **App size**: minify the `.apk` (R8) and the `.ipa` (strip debug
-  symbols) before upload; larger binaries → longer per-session bootstrap.
-- **Idle elimination**: `idleTimeout: 120` (default ~300s is too lenient);
-  stuck sessions wrongly count against plan.
-- **Caching** the device list response weekly: `GET /app-automate/devices.json`
-  static pinned file in CI; only refresh after release of new device.
-- **Sharding for Espresso/XCUITest**: BrowserStack auto-subs the test list
-  into slots; ensure tests are independent (no order dependence).
-- **Network region**: pick `region: "EU"` / `"US"` whichever is closer to
-  your backend; cuts device-to-backend RTT dramatically.
+- Match worker count to the plan's parallel slots.
+- Smaller binaries install faster: upload a minified (R8) or symbol-stripped
+  build when the test does not need a debug one.
+- Keep tests independent so they can run in any order and in parallel.
+- Run a small device set on PRs and the full matrix nightly.
 
 ## Security (top 5)
 
-1. **No app secrets in uploaded binaries** — strip API keys from debug builds;
-   inject via launch env.
-2. **Tunnel tokens / access keys** in CI secrets only; never logged.
-3. **Local-testing identifier (`--local-identifier`)** per CI job (SHA) so
-   tunnels don't cross-collide across builds.
-4. **Permission scope**: BrowserStack user role for CI is "automation" only,
-   not admin; auditor role can read dashboards without spin-up.
-5. **App Live session sharing**: a session URL is unauthenticated-accessible
-   if shared publicly — link with PR reviewers via direct message / private
-   channels, not public issue trackers.
+1. **No app secrets in uploaded binaries** — the app leaves your network.
+2. **Access keys** only in CI secrets, never in logs; rotate them periodically.
+3. **Pin third-party actions** that receive the access key to a commit SHA.
+4. **Test data only**: video, screenshots and network logs are stored by
+   BrowserStack. Never sign in with a real customer account.
+5. **Session links**: treat them as sensitive; share them in private channels,
+   not in public issue trackers.
 
 ## Official docs & references
 
 - BrowserStack docs (all products): https://www.browserstack.com/docs/
 - App Automate home: https://www.browserstack.com/app-automate
 - App Live home: https://www.browserstack.com/app-live
-- XCUITest on App Automate: https://www.browserstack.com/docs/app-automate/xcuitest/getting-started
-- Espresso on App Automate: https://www.browserstack.com/docs/app-automate/espresso/getting-started
-- Detox on App Automate: https://www.browserstack.com/docs/app-automate/detox/getting-started
-- Appium on App Automate: https://www.browserstack.com/docs/app-automate/appium/getting-started
-- Capabilities reference: https://www.browserstack.com/docs/app-automate/appium/desired-capabilities
-- REST API: https://www.browserstack.com/docs/app-automate/api-reference
-- BrowserStack Local: https://www.browserstack.com/docs/app-automate/local-testing
-- BrowserStack Gateway (local alternative): https://www.browserstack.com/docs/local-testing/gateway
-- Device list endpoint: https://www.browserstack.com/docs/app-automate/api-reference/devices
-- CI integrations: https://www.browserstack.com/docs/app-automate/integrations/ci
-- Build insights / flakes: https://www.browserstack.com/docs/app-automate/build-insights
+- Capabilities reference: https://www.browserstack.com/docs/app-automate/capabilities
+- REST API: https://www.browserstack.com/docs/app-automate/api-reference/introduction
+- Device list endpoint: https://www.browserstack.com/docs/app-automate/api-reference/appium/devices
+- Session status endpoint: https://www.browserstack.com/docs/app-automate/api-reference/appium/sessions
+- XCUITest: https://www.browserstack.com/docs/app-automate/xcuitest/getting-started
+- Espresso: https://www.browserstack.com/docs/app-automate/espresso/getting-started
+- Detox: https://www.browserstack.com/docs/app-automate/detox/getting-started
+- GitHub Actions: https://www.browserstack.com/docs/app-automate/appium/integrations/github-actions
+- Local testing: https://www.browserstack.com/docs/app-automate/appium/getting-started/local-testing
+- Local binary flags: https://www.browserstack.com/docs/local-testing/binary-params
+- Test Reporting & Analytics: https://www.browserstack.com/docs/test-reporting-and-analytics

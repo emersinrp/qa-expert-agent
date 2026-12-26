@@ -16,13 +16,17 @@ description: Use this skill for Apache JMeter work — load/performance/stress t
 
 ## Core stack & versions
 
-- **JMeter 5.6+** stable; requires Java 11 or 17.
-- Docker images: `justb4/jmeter`, `vdbinhaerle/jmeter`.
+- **JMeter 5.6.3** is the current stable release; it needs Java 8+ (use a
+  supported LTS such as 17 or 21).
+- Docker image: `alpine/jmeter` (community-maintained, multi-arch). Pin the
+  tag. Apache publishes no official image. The image sets the JVM heap itself
+  (80% of free memory), so `JVM_ARGS` passed with `-e` is ignored.
 - **Plugins Manager** (https://jmeter-plugins.org/) installed as jar in
   `lib/ext/`. Useful plugins: `Custom Thread Groups`, `Throughput Shaping
   Timer`, `Dummy Sampler`, `PerfMon` listener.
 - **JSR223 + Groovy** is the recommended scripting engine. Beanshell is
-  deprecated and slow. Use `cacheKey` to enable compilation caching.
+  deprecated and slow. Keep *Cache compiled script if available*
+  checked so the script compiles once.
 - Backend listener → InfluxDB / Telegraf for live Grafana dashboards.
 
 ## Project structure (canonical)
@@ -53,23 +57,25 @@ perf/
    report/`. GUI mode is for authoring only.
 2. ✅ `-e -o <dir>` generates the HTML dashboard after the run.
 3. ✅ **Thread Group**: `Number of threads` = virtual users; `Ramp-up` =
-   seconds to spread start; `Loop count` = `-1` with Scheduler Duration for
-   bounded runs.
+   seconds to spread start; tick *Infinite* loop count **and** *Specify Thread
+   lifetime* with a Duration for bounded runs — infinite without a duration
+   never ends.
 4. ✅ Prefer **Concurrency Thread Group** + **Throughput Shaping Timer**
    (plugins) for precise RPS scheduling over time.
 5. ✅ **Stepping Thread Group** for staged stress tests (warm up in steps).
 6. ✅ **CSV Data Set Config** for parameterized users/endpoints/payloads;
    one row per request; `Sharing mode = All threads` or `Current thread group`.
-7. ✅ **JSR223 + Groovy** instead of Beanshell. Set `cacheKey` so the script
-   compiles once and is reused across iterations.
+7. ✅ **JSR223 + Groovy** instead of Beanshell, with script caching on. Read
+   variables with `vars.get("x")`, not `${x}`: a `${}` inside the script is
+   substituted before compilation, which defeats the cache.
 8. ✅ Variables `${VarName}` are thread-scoped; properties `${__P(prop)}`
    read a JVM property; `-J` sets local prop, `-G` sets distributed prop.
 9. ✅ **HTTP Request Defaults** sets common base URL + headers + credentials
    for all samplers; samplers set only path-specific things.
 10. ✅ **HTTP Header Manager** for headers (auth tokens); **HTTP Cookie
     Manager** for sessions (`Clear cookies each iteration` typically on).
-11. ✅ **Response assertions** per sampler (`Response Code = 200`, `contains
-    "ok"`); not on whole test plan.
+11. ✅ **Response assertions** per sampler (response code equals 200, body
+    contains the expected field); not on whole test plan.
 12. ✅ **JSON Extractor** parses and chains values (`${user.id}` → next
     sampler payload).
 13. ✅ **Timers**: `Constant Timer` only for small realism; rely on
@@ -81,9 +87,9 @@ perf/
     crucial for distributed tests to aggregate across slaves.
 16. ✅ **Distributed testing**: master + slaves via `remote_hosts` in
     `jmeter.properties` (or `-R host1,host2`); master sends plan via RMI.
-17. ✅ **Disable RMI SSL in controlled intranet**: set
-    `server.rmi.ssl.disable=true`; JMeter 5.x defaults SSL on RMI, breaking
-    many distributed setups.
+17. ✅ **RMI SSL** is on by default: generate the keystore with
+    `create-rmi-keystore.sh` and copy it to every node. Only set
+    `server.rmi.ssl.disable=true` inside an isolated network.
 18. ✅ **Heap size** raised: `-Xms2g -Xmx4g` for master collecting large
     results; slaves can run with smaller heap.
 19. ✅ **CI integration**: `com.lazerycode.jmeter:jmeter-maven-plugin`
@@ -93,7 +99,8 @@ perf/
 21. ✅ **SetUp Thread Group** to seed data (auth tokens, test data) before
     the main group.
 22. ✅ Use **Dummy Sampler** to stub third-party APIs when isolating the SUT.
-23. ✅ **Properties files** per env (`-p staging.properties`); never bake
+23. ✅ **Properties files** per env, added with `-q staging.properties`. `-p`
+    **replaces** `jmeter.properties` instead of adding to it. Never bake
     secrets into `.jmx`.
 24. ✅ **HTML report** ships a 15MB+ folder — use as CI artifact, do not commit.
 25. ✅ **Source the docs** when in doubt: JMeter manual is dense but correct.
@@ -112,12 +119,13 @@ TS=$(date +%Y%m%d_%H%M%S)
 OUT="results/$(basename "${PLAN%.jmx}")_${TS}.jtl"
 REP="reports/$(basename "${PLAN%.jmx}")_${TS}"
 
-docker run --rm -i \
+mkdir -p results reports
+
+docker run --rm \
   -v "$PWD:/perf" -w /perf \
-  -e JVM_ARGS="-Xms1g -Xmx3g" \
-  justb4/jmeter:latest \
+  alpine/jmeter:5.6.3 \
   -n -t "$PLAN" \
-  -p "properties/${ENV_NAME}.properties" \
+  -q "properties/${ENV_NAME}.properties" \
   -l "$OUT" \
   -e -o "$REP" \
   -Jthreads="${THREADS:-100}" \
@@ -133,18 +141,19 @@ echo "Report: $REP/index.html"
 # On master node:
 jmeter -n -t plans/checkout_load.jmx \
   -R slave1:1099,slave2:1099,slave3:1099 \
-  -p properties/staging.properties \
+  -q properties/staging.properties \
   -l results/checkout_$(date +%s).jtl \
   -e -o reports/checkout_$(date +%s)
 ```
 
-### JSR223 Sampler (Groovy) for dynamic payload
+### JSR223 PreProcessor (Groovy) for dynamic payload
 
 ```groovy
-// In JSR223 Sampler with groovy language, cacheKey = "loginGen"
+// JSR223 PreProcessor on the HTTP sampler, language groovy, script caching on.
+// The HTTP sampler's Body Data is ${REQ_BODY}.
 import groovy.json.JsonOutput
 
-def userIndex = vars.get("USER_INDEX").toInteger()
+def userIndex = ctx.getThreadNum() + 1   // unique per thread in the group
 def email    = "perfUser_${userIndex}@test.invalid"
 def password = "perf-pass-${userIndex}"
 
@@ -154,47 +163,40 @@ def payload = JsonOutput.toJson([
 ])
 
 vars.put("REQ_BODY", payload)
-SampleResult.setRequestData(payload)
-return "Generated payload for ${email}"
 ```
 
 ### CSV Data Set → HTTP Request payload binding
 
-```xml
-<CSVDataSet>
-  <stringProp name="filename">data/users.csv</stringProp>
-  <stringProp name="delimiter">,</stringProp>
-  <stringProp name="variableNames">EMAIL,password,_id</stringProp>
-  <boolProp name="recycle">true</boolProp>
-</CSVDataSet>
+Author these in the GUI: a real `.jmx` element carries `guiclass`/`testclass`
+attributes and `hashTree` nesting, so hand-written XML rarely loads.
 
-<HTTPSampler>
-  <stringProp name="path">/api/login</stringProp>
-  <stringProp name="method">POST</stringProp>
-  <stringProp name="BODY">
-    {"email":"${EMAIL}","password":"${password}"}
-  </stringProp>
-</HTTPSampler>
-```
+| Element | Field | Value |
+| --- | --- | --- |
+| CSV Data Set Config | Filename | `../data/users.csv` (relative to the `.jmx`) |
+| | Variable Names | `EMAIL,PASSWORD` (empty = use the header row) |
+| | Recycle on EOF / Stop thread on EOF | `True` / `False` |
+| HTTP Request | Method / Path | `POST` / `/api/login` |
+| | Body Data | `{"email":"${EMAIL}","password":"${PASSWORD}"}` |
 
-### HTML report → CI artifact (GitHub Actions)
+### CI gate + HTML report artifact (GitHub Actions)
+
+JMeter exits 0 even when samples fail, so the gate has to read the results.
 
 ```yaml
 jobs:
   perf:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: ./run.sh plans/login_smoke.jmx staging
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Gate — error rate <= 1% and p95 <= 1000 ms
+        run: |
+          # errorPct is a percentage; pct2ResTime is p95 with the default percentiles
+          jq -e '.Total | .sampleCount > 0 and .errorPct <= 1 and .pct2ResTime <= 1000' \
+            reports/login_smoke_*/statistics.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with: { name: jmeter-report, path: reports/ }
-      - run: |
-          # Fail build if error rate > 1% or p95 > 1000ms
-          STATS="results/login_smoke"
-          docker run --rm -v "$PWD:/perf" -w /perf justb4/jmeter \
-            -n -t plans/login_smoke.jmx -p properties/staging.properties -l results/checkout.jtl
-          jq < reports/login_smoke/statistics.json
 ```
 
 ## Common pitfalls / anti-patterns
@@ -202,45 +204,48 @@ jobs:
 - ❌ Running tests in GUI mode for load — GUI adds listener overhead, hides
   throughput. CLI only.
 - ❌ Many `View Results Tree` listeners enabled — eat memory, slow run.
-- ❌ Hardcoded URLs in samplers — use `HTTP Request Defaults` + `${baseUrl}`
-  variable soplannes.
+- ❌ Hardcoded URLs in samplers — use `HTTP Request Defaults` with
+  `${__P(baseUrl)}`.
 - ❌ Mixing `${var}` (per thread) with `${__P(prop)}` (global) — easy to
   misread scalability; document usage.
-- ❌ Default RMI SSL secure on, with no tunnen set up for distributed —
-  the master-slave handshake aborts.
+- ❌ Distributed run without the RMI keystore on every node — the
+  master-slave handshake aborts.
 - ❌ Heap too small (1GB) for big test plans → OOM mid-run.
 - ❌ Forgetting `-e -o` so no HTML report is generated — lose the dashboard
   for stakeholders.
 - ❌ Putting secret tokens in `.jmx` — use properties files instead
-  (`-p env.properties`).
+  (`-q env.properties`).
+- ❌ Loading the env file with `-p` — it replaces `jmeter.properties`, and the
+  HTML report fails with "Cannot assign ... apdex_satisfied_threshold".
 - ❌ Tests against live prod DB by accident — verify env via `${baseUrl}`
   before ramping.
-- ❌ Single slave handles more than ~500 threads (CPU bottleneck multiplies
-  artificially) — shard horizontally.
-- ❌ Using Beanshell `String`-concatenation instead of Groovy — 10-100x
-  slower; use JSR223 + Groovy with `cacheKey` set.
+- ❌ Overloading a load generator — when its CPU saturates, the response times
+  you record are its own. Watch it during the run and add nodes.
+- ❌ Using Beanshell instead of JSR223 + Groovy — Beanshell is interpreted and
+  does not scale under load.
 
 ## Testing & validation
 
 - Smoke test every plan via `jmeter -n -t plan.jmx -Jthreads=1
-  -Jduration=10s -l out.jtl` before ramping.
-- Validate `out.jtl` has `success = true` forSampler (OK) or all expected
-  failures for stress tests.
+  -Jduration=10 -l out.jtl` before ramping (seconds, no unit).
+- Check the `success` column of `out.jtl`: all `true` for smoke and load; in a
+  stress test, only the failures you expect.
 - Compare `statistics.json` (in the HTML report folder) against prior run
   as baseline trend.
 - Grafana JMeter dashboard (Backend Listener) for live / historical.
 
 ## Performance & tuning
 
-- Master heap 2-4GB; slaves 1GB; threads per slave 200–500 realistic.
+- Threads per node depend on the plan and the hardware: measure with one node
+  before adding more.
 - Use `jmeter-maven-plugin` `propertiesUser` to inject from CI env vars,
   avoids plaintext secrets.
 - Throughput Shaping Timer for shaped ramp-up; replaces manual `ThreadGroup`
   ramp calculations.
-- Disable RMI metrics overhead by setting `mode=Standard` (not StrippedSync)
-  for distributed results when bandwidth not a concern.
-- Use **Non-GUI Optimizations** openJVM: `-XX:+UseG1GC -XX:MaxGCPauseMillis=200`.
-- Backend listener batch size defaults to 100; raise for noisy backpressure.
+- Distributed runs return samples in `mode=StrippedBatch` by default, which
+  drops response bodies to save bandwidth; keep it.
+- Outside Docker, set the heap with
+  `HEAP="-Xms2g -Xmx2g" jmeter -n -t plan.jmx ...`.
 
 ## Security (top 5)
 
@@ -251,7 +256,7 @@ jobs:
    staging env; never enumerate real customers.
 4. **RMI ports** (`1099`, `50000-51000`) gated by firewall rules; not exposed
    to the public internet.
-5. **Result files** may contain echoed payloads ofAuthorization headers —
+5. **Result files** may contain echoed payloads or Authorization headers —
    treat them as sensitive; clean them out before sending around or storing
    long-term.
 
@@ -265,5 +270,5 @@ jobs:
 - JSR223 + Groovy: https://jmeter.apache.org/usermanual/best-practices.html#best_practices_jsr223
 - jmeter-maven-plugin: https://github.com/jmeter-maven-plugin/jmeter-maven-plugin
 - jmeter-plugins: https://jmeter-plugins.org/
-- jmeter-grafana-dashboard: https://github.com/data-gov-ua/jmeter-grafana
-- Docker image (justb4): https://hub.docker.com/r/justb4/jmeter
+- Live results (Backend Listener → InfluxDB/Grafana): https://jmeter.apache.org/usermanual/realtime-results.html
+- Docker image (alpine/jmeter): https://hub.docker.com/r/alpine/jmeter

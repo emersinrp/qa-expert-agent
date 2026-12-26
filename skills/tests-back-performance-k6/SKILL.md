@@ -7,6 +7,8 @@ description: Use when creating, structuring, or improving backend API performanc
 
 ## Overview
 
+> Examples target **k6 v2** and also run on v1.x, except where noted. What v2 changed: the `externally-controlled` executor is gone, `k6 cloud script.js` became `k6 cloud run script.js`, and `--no-summary` became `--summary-mode=disabled`.
+
 k6 is a developer-centric, open-source performance testing tool by Grafana Labs. Tests are written in JavaScript (ES6+), version-controlled alongside source code, and run locally or in CI/CD pipelines. Core principle: **performance tests are code** — they should follow the same quality standards as production code.
 
 ## Test Types & When to Use
@@ -40,7 +42,7 @@ tests/performance/
 ## Core Script Anatomy
 
 ```javascript
-// 1. Init — runs once per VU (import, setup vars)
+// 1. Init — runs at least once per VU (imports, setup vars; no HTTP calls here)
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Trend, Rate } from 'k6/metrics';
@@ -111,7 +113,6 @@ export function teardown(data) { /* cleanup */ }
 | `ramping-arrival-rate` | Variable RPS over time                | `startRate`, `stages`, `preAllocatedVUs`, `maxVUs` |
 | `per-vu-iterations`    | Each VU runs N iterations             | `vus`, `iterations`, `maxDuration` |
 | `shared-iterations`    | N total iterations split among VUs    | `vus`, `iterations` |
-| `externally-controlled`| Real-time manual control via CLI/API  | `vus`, `maxVUs` |
 
 > **Rule:** Use `constant-arrival-rate` / `ramping-arrival-rate` when validating RPS/throughput SLOs. Use `ramping-vus` for user-concurrency scenarios.
 
@@ -120,8 +121,14 @@ export function teardown(data) { /* cleanup */ }
 ```javascript
 export const options = {
   thresholds: {
-    // Global latency SLOs
-    'http_req_duration':                    ['p(95)<500', 'p(99)<1000'],
+    // Global latency SLOs — one key per metric: a repeated key silently
+    // replaces the first one, so keep every rule in the same array
+    'http_req_duration': [
+      'p(95)<500',
+      'p(99)<1000',
+      // Stop the test early when it is clearly failing
+      { threshold: 'p(99)<2000', abortOnFail: true, delayAbortEval: '30s' },
+    ],
     // Per-endpoint thresholds (via tags)
     'http_req_duration{name:checkout}':     ['p(95)<800'],
     'http_req_duration{name:search}':       ['p(95)<300'],
@@ -129,8 +136,6 @@ export const options = {
     'http_req_failed':                      ['rate<0.01'],
     // Custom metrics
     'errors':                               ['rate<0.05'],
-    // Abort test if threshold breached early
-    'http_req_duration': [{ threshold: 'p(99)<2000', abortOnFail: true }],
   },
 };
 ```
@@ -140,6 +145,7 @@ export const options = {
 ## Custom Metrics
 
 ```javascript
+import http from 'k6/http';
 import { Counter, Gauge, Rate, Trend } from 'k6/metrics';
 
 const ordersCreated  = new Counter('orders_created');   // cumulative count
@@ -148,8 +154,12 @@ const errorRate      = new Rate('error_rate');           // 0–1 proportion
 const checkoutTime   = new Trend('checkout_time_ms');    // distribution
 
 export default function() {
-  const res = http.post('/api/orders', payload);
-  ordersCreated.add(1);
+  const payload = JSON.stringify({ productId: 42, qty: 1 });
+  const res = http.post(`${__ENV.BASE_URL}/api/orders`, payload, {
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (res.status === 201) ordersCreated.add(1);
+  activeUsers.add(__VU);
   checkoutTime.add(res.timings.duration);
   errorRate.add(res.status >= 400);
 }
@@ -211,22 +221,23 @@ export function checkout() { /* ... */ }
 // Access via __ENV (never hardcode secrets)
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 
-// Run with: k6 run -e BASE_URL=https://staging.api.com test.js
-// Or via .env + dotenv: k6 run --env-file .env test.js
+// Run with: k6 run -e BASE_URL=https://staging.example.com test.js
+// k6 does not read .env files. Export them first:
+//   set -a; source .env; set +a; k6 run test.js
 ```
 
 ## CI/CD Integration
 
 ```yaml
 # GitHub Actions example
+- uses: grafana/setup-k6-action@v1
 - name: Run k6 Performance Tests
-  uses: grafana/k6-action@v0.3.1
+  uses: grafana/run-k6-action@v1
   with:
-    filename: tests/performance/load.test.js
+    path: tests/performance/load.test.js
     flags: --out json=results.json
   env:
     BASE_URL: ${{ secrets.STAGING_URL }}
-    K6_VUS: 50
 
 # k6 exits non-zero if any threshold fails → pipeline fails automatically
 ```
@@ -235,9 +246,9 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 
 | Metric                | Type   | Description |
 |-----------------------|--------|-------------|
-| `http_req_duration`   | Trend  | Total request time (send + wait + receive) |
+| `http_req_duration`   | Trend  | Request time: sending + waiting + receiving (excludes DNS and connect) |
 | `http_req_failed`     | Rate   | Rate of failed requests (non-2xx/3xx) |
-| `http_req_blocked`    | Trend  | Time waiting for TCP connection |
+| `http_req_blocked`    | Trend  | Time waiting for a free TCP connection slot |
 | `http_req_connecting` | Trend  | TCP handshake time |
 | `http_req_tls_handshaking` | Trend | TLS handshake time |
 | `http_req_waiting`    | Trend  | Time to first byte (TTFB) |
