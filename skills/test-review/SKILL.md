@@ -159,8 +159,11 @@ MAX_SURVIVED = 0
 with open("mutants/mutmut-cicd-stats.json") as file:
     stats = json.load(file)
 
-if stats["total"] == 0 or stats["check_was_interrupted_by_user"]:
-    sys.exit("mutation testing did not run: result not evaluated")
+# An interrupted run still exits 0, so count what has a result instead.
+# With type_check_command set, this always stops: mutmut does not export that count.
+finished = sum(stats[key] for key in ("killed", "survived", "no_tests", "timeout", "skipped"))
+if stats["total"] == 0 or finished < stats["total"]:
+    sys.exit(f"{finished} of {stats['total']} mutants have a result: not evaluated")
 if stats["survived"] + stats["no_tests"] > MAX_SURVIVED:
     sys.exit(f"{stats['survived']} survived, {stats['no_tests']} without tests")
 print(f"{stats['killed']} of {stats['total']} mutants killed")

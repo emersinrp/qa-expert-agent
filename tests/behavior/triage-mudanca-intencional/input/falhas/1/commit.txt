@@ -1,0 +1,7 @@
+Commit c81f0aa — "feat(cadastro): senha passa a exigir 12 caracteres (SEG-31)"
+Último verde na main: 5d20e7b (mesmo teste, passou)
+
+diff --git a/src/senha.js b/src/senha.js
+@@
+-export const MINIMO = 8;
++export const MINIMO = 12;

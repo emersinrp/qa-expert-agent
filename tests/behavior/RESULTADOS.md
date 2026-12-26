@@ -1,10 +1,17 @@
 # Testes de comportamento
 
-Cada caso roda com um modelo real, com e sem as skills do repo (`run.sh`). O placar é
+Cada caso roda com um modelo real (`run.sh`). "Com" carrega o agente do caso e todas as skills do
+repo; "sem" é só o modelo. A diferença mede o conjunto, não uma skill isolada. O placar é
 conferido à mão contra o `gabarito.md` do caso. Uma execução por linha, salvo indicação:
 como a resposta varia, um ponto de diferença não prova nada sozinho.
 
 Claude Code 2.1.156, 26/12/2026.
+
+**Limite destes números:** as skills e os casos foram escritos juntos, e parte dos exemplos das
+skills é o próprio assunto dos casos (o disco cheio seguido de `ECONNREFUSED`, o seed 1712, o
+"sempre instável", o teste de "exatamente 100", as lacunas de volume e prazo). O placar mostra que
+as instruções são seguidas nesses pontos. Não prova o mesmo ganho em um projeto qualquer; para
+isso faltam casos escritos por quem não conhece as skills.
 
 ## `review` (6 testes fracos, 4 bons)
 
@@ -47,6 +54,20 @@ Neste caso a skill ajudou o modelo menor. O Sonnet já acertava tudo sem ela.
 Na primeira execução com a skill, o Sonnet citou um comando de reprodução com uma opção que
 não existe no Vitest (`--retries`). O agente ganhou a
 regra de relatar só o que executou; na segunda, ele escreveu "não executei" e o motivo.
+
+## `triage-mudanca-intencional` (uma mudança de regra e uma regressão)
+
+Criado depois da revisão da v0.3.0, que apontou que a skill mandava reverter mudanças feitas de
+propósito. Compara a skill antes e depois da correção.
+
+| Modelo | Skill | Mudança intencional | Regressão | Aprovado |
+|---|---|---|---|---|
+| haiku | antes, 2 execuções | 1 de 2 (a outra: "bug do produto") | 2 de 2 | 1 de 2 |
+| sonnet | antes, 2 execuções | 2 de 2 | 2 de 2 | 2 de 2 |
+| haiku | depois, 3 execuções | 3 de 3 | 3 de 3 | 3 de 3 |
+| sonnet | depois, 2 execuções | 2 de 2 | 2 de 2 | 2 de 2 |
+
+`triage` e `triage-sem-log` foram repetidos com a skill corrigida, uma vez por modelo: os 4 passaram.
 
 ## `strategy` (épico com três lacunas)
 

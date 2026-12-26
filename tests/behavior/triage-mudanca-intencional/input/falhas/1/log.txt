@@ -1,0 +1,9 @@
+job: unit   attempt: 1   commit: c81f0aa   runner: ubuntu-24.04
+2026-12-22T09:12:07Z  FAIL  test/senha.test.js > aceita senha com o tamanho mínimo
+2026-12-22T09:12:07Z  AssertionError: expected false to be true // Object.is equality
+2026-12-22T09:12:07Z  Tests  1 failed | 23 passed (24)
+----
+job: unit   attempt: 2   commit: c81f0aa   runner: ubuntu-24.04
+2026-12-22T09:20:33Z  FAIL  test/senha.test.js > aceita senha com o tamanho mínimo
+2026-12-22T09:20:33Z  AssertionError: expected false to be true // Object.is equality
+2026-12-22T09:20:33Z  Tests  1 failed | 23 passed (24)

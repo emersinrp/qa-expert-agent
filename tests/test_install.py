@@ -91,12 +91,14 @@ class Install(unittest.TestCase):
         return source
 
     def test_missing_claude_header_aborts_before_writing(self):
-        source = self.copy_of_repo()
-        (source / "agents/claude/qa-expert.yml").unlink()
-        run = self.run_installer("claude", source)
-        self.assertNotEqual(run.returncode, 0)
-        self.assertIn("agents/claude/qa-expert.yml", run.stderr)
-        self.assertFalse(self.config.exists())
+        for header in sorted(p.name for p in ROOT.glob("agents/claude/*.yml")):
+            with self.subTest(header):
+                source = self.copy_of_repo()
+                (source / "agents/claude" / header).unlink()
+                run = self.run_installer("claude", source)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(f"agents/claude/{header}", run.stderr)
+                self.assertFalse(self.config.exists())
 
     def test_every_agent_is_installed(self):
         source = self.copy_of_repo()

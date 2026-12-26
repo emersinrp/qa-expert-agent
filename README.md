@@ -142,11 +142,13 @@ Manual — salve o agente em `~/.claude/agents/qa-expert.md` com este cabeçalho
 ---
 name: qa-expert
 description: >-
-  Quality Engineering specialist — test strategy, E2E, API, contract, mobile,
-  accessibility, and performance testing, plus test result dashboards. Use for
-  writing/maintaining tests, choosing a framework, debugging a flaky test,
-  designing a test pyramid, wiring tests into CI, or reporting results. Covers
-  playwright, cypress, selenium, API testing (supertest/REST-assured/pytest),
+  Quality Engineering specialist — test strategy, unit, API, E2E, contract,
+  mobile, accessibility, and performance testing, plus test result dashboards.
+  Use for deciding what to test, writing/fixing/maintaining tests, choosing a
+  framework, designing a test pyramid, wiring tests into CI, or reporting
+  results. To judge existing tests use qa-reviewer; to find out why a test or
+  CI run failed use qa-triage. Covers vitest, jest, pytest, junit, playwright,
+  cypress, selenium, API testing (supertest/REST-assured/pytest),
   k6, locust, jmeter, axe-core, pact, mobile E2E
   (xcuitest/detox/flutter/maestro), browserstack, and JUnit/Allure reports.
 model: inherit
@@ -245,7 +247,7 @@ Os três seguem o formato de agente do opencode. O `qa-expert.md` tem:
 
 Cada `skills/<name>/SKILL.md` é uma skill reutilizável no formato opencode — checklist específico da ferramenta, anti-patterns, comandos de verificação. Podem ser invocadas também diretamente por outros agentes, não só pelo `qa-expert`.
 
-O efeito de `test-review`, `flaky-triage` e `test-strategy` foi medido com modelos reais, com e sem cada uma. Os resultados, incluindo o que falhou, estão em [`tests/behavior/RESULTADOS.md`](./tests/behavior/RESULTADOS.md).
+Os casos de revisão, triagem e estratégia foram rodados com modelos reais, com e sem o agente e as skills. Os resultados, o que falhou e o limite dessa medição (casos e skills foram escritos juntos) estão em [`tests/behavior/RESULTADOS.md`](./tests/behavior/RESULTADOS.md).
 
 ## Fork / contribuição
 

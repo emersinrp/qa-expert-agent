@@ -1,0 +1,9 @@
+job: unit   attempt: 1   commit: e4497bd   runner: ubuntu-24.04
+2026-12-22T09:12:07Z  FAIL  test/idade.test.js > quem faz 18 amanhã ainda é menor de idade
+2026-12-22T09:12:07Z  AssertionError: expected true to be false // Object.is equality
+2026-12-22T09:12:07Z  Tests  1 failed | 23 passed (24)
+----
+job: unit   attempt: 2   commit: e4497bd   runner: ubuntu-24.04
+2026-12-22T09:20:33Z  FAIL  test/idade.test.js > quem faz 18 amanhã ainda é menor de idade
+2026-12-22T09:20:33Z  AssertionError: expected true to be false // Object.is equality
+2026-12-22T09:20:33Z  Tests  1 failed | 23 passed (24)

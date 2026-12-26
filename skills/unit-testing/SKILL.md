@@ -169,6 +169,12 @@ it('the parts always add up to the total and differ by at most 1 cent', () => {
 
 ### pytest
 
+```toml
+# pyproject.toml: lets the tests import from src/
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+```
+
 ```python
 # src/shipping.py
 from datetime import datetime

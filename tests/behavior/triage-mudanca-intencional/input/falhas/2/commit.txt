@@ -1,0 +1,11 @@
+Commit e4497bd — "chore: organiza idade.js"
+Último verde na main: c02a915 (mesmo teste, passou)
+
+diff --git a/src/idade.js b/src/idade.js
+@@
+ export function maiorDeIdade(nascimento, hoje) {
+-  const aniversario = new Date(nascimento);
+-  aniversario.setUTCFullYear(nascimento.getUTCFullYear() + 18);
+-  return hoje >= aniversario;
++  return hoje.getUTCFullYear() - nascimento.getUTCFullYear() >= 18;
+ }

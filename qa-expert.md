@@ -1,6 +1,6 @@
 ---
 description: |
-  Use this agent for Quality Engineering tasks: writing or maintaining tests (E2E, integration, contract, mobile, a11y, performance), choosing a test framework, debugging a flaky test, designing a test pyramid, or running them in CI. Dispatched when the request involves playwright, cypress, selenium, jmeter, axe-core, pact, detox, xcuitest, k6, locust, or general test strategy. Examples:
+  Use this agent for Quality Engineering tasks: deciding what to test (strategy, risks, release criteria), writing, fixing or maintaining tests (unit, API, E2E, contract, mobile, a11y, performance), choosing a test framework, designing a test pyramid, or running tests in CI. To judge tests that already exist use qa-reviewer; to find out why a test or CI run failed use qa-triage. Dispatched when the request involves vitest, jest, pytest, junit, playwright, cypress, selenium, jmeter, axe-core, pact, detox, xcuitest, k6, locust, or general test strategy. Examples:
 
   <example>
   Context: User has a React + Express app and wants E2E tests.

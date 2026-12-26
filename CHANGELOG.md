@@ -14,7 +14,7 @@ Dois agentes e quatro skills novas. Quem já usa o `qa-expert` precisa rodar o i
 - **Skill `unit-testing`**: Vitest, Jest, pytest e JUnit 5/6, com cobertura das linhas alteradas.
 - **Skill `test-review`**: revisão de testes, com mutation testing (StrykerJS, Stryker.NET, mutmut e PIT).
 - **Skill `flaky-triage`**: reproduzir, isolar e pôr em quarentena com ticket e prazo.
-- `tests/behavior/`: casos que medem o efeito das skills com modelos reais. Rodam à mão, fora do CI, porque consomem tokens.
+- `tests/behavior/`: casos que conferem, com modelos reais, se as instruções dos agentes e das skills são seguidas. Rodam à mão, fora do CI, porque consomem tokens.
 
 ### Alterado
 
@@ -23,8 +23,11 @@ Dois agentes e quatro skills novas. Quem já usa o `qa-expert` precisa rodar o i
 - **playwright**, **cypress** e **mobile-tests**: apontam para `unit-testing` quando o teste é unitário.
 - O validador confere os cabeçalhos do Claude, se todo agente tem o par nas duas ferramentas e se as contagens de skills e agentes da documentação estão certas.
 
+- A descrição do **qa-expert** passou a citar testes unitários e a deixar revisão e triagem para os outros dois agentes.
+
 ### Limites conhecidos
 
+- Os casos de comportamento foram escritos junto com as skills, então não provam o mesmo ganho em outros projetos.
 - O `qa-reviewer` e o `qa-triage` mantêm o terminal, e um comando ainda pode alterar arquivos.
 - A `test-strategy` não passa no próprio caso de teste com o Haiku: inventou números nas 2 execuções. Com o Sonnet, passou em 3 de 3. Confira números e afirmações sobre o seu projeto.
 - A `unit-testing` teve os exemplos executados, mas não tem caso de comportamento com modelo.

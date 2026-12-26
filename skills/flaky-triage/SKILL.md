@@ -24,10 +24,16 @@ Pick a class only when you can quote its evidence. If you cannot, the class is
 
 | Class | Minimum evidence | Next step |
 | --- | --- | --- |
-| **Product bug** | Fails repeatedly on the suspect commit and passes on the one before it, or the diff explains the exact wrong value | Fix or revert the commit. Do not touch the test |
-| **Test defect** | The same product code passes and fails depending on order, time or data, **and** you can point to the line in the test that causes it | Fix the test (framework skill) |
+| **Product bug** | Fails repeatedly on the suspect commit and passes on the one before it, or the diff explains the exact wrong value, **and** nothing says that the new behaviour is intended | Fix or revert the commit. Do not touch the test |
+| **Test defect** | The same product code passes and fails depending on order, time or data, **and** you can point to the line in the test that causes it. **Or** the test expects the old behaviour and the commit, ticket or spec says the change is intended: quote it | Fix or update the test (framework skill) |
 | **Environment** | An error outside both the test and the product, quoted from the log: disk, DNS, image pull, runner lost | Fix the runner or service, then run the same commit again |
 | **Inconclusive** | None of the above | List what is missing and how to get it |
+
+**A commit that breaks a test is not always wrong.** Read what it set out to
+do. A message such as "refactor" or "chore" that changes a result points to a
+product bug. A change that announces the new rule points to an outdated test.
+If nothing states the intent, say what changed and ask who owns the rule;
+until then the class is inconclusive.
 
 These are **not** evidence of a cause:
 
@@ -57,7 +63,7 @@ What the reproduction tells you:
 
 | Result | Points to |
 | --- | --- |
-| Always fails alone | Product bug, or a test that depends on another |
+| Always fails alone | Product bug, an outdated test, or a test that depends on another |
 | Passes alone, fails with the file or suite | Shared state or order |
 | Fails only with one seed | Order dependence |
 | Fails only in parallel | Shared data, port or file |
@@ -70,7 +76,7 @@ What the reproduction tells you:
 ### GitHub Actions
 
 ```bash
-gh run list --branch main --workflow ci.yml --limit 10   # find the last green run
+gh run list --branch main --workflow ci.yml --status success --limit 1   # last green run
 gh run view "$RUN_ID" --log-failed                       # only the failed steps
 gh run view "$RUN_ID" --attempt 1 --log-failed           # the attempt before the re-run
 gh run download "$RUN_ID"                                # traces, reports, screenshots
@@ -170,7 +176,7 @@ it. It is not a place to put a failure you do not understand.
 // e2e/profile.spec.ts
 import { expect, test } from '@playwright/test';
 
-// QUARANTINE ticket=QA-123 owner=ana expires=2027-01-15 cause=animation races the click
+// QUARANTINE ticket=QA-123 owner=ana expires=2027-01-08 cause=animation races the click
 test('opens the profile menu', { tag: '@quarantine' }, async ({ page }) => {
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Menu' }).click();
@@ -190,6 +196,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps
+      - run: python3 scripts/check_quarantine.py e2e   # the folder with your tests
       - run: npx playwright test --grep-invert @quarantine --fail-on-flaky-tests
   quarantine:
     runs-on: ubuntu-latest
@@ -200,13 +207,14 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps
-      - run: npx playwright test --grep @quarantine --retries=0 --trace=retain-on-failure
+      - run: npx playwright test --grep @quarantine --retries=0 --trace=retain-on-failure --pass-with-no-tests
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: quarantine, path: test-results/ }
 ```
 
-An expired quarantine must break the build, or nobody will come back to it:
+An expired quarantine must break the build, or nobody will come back to it.
+So must a tag with no comment. The comment covers the next tag below it:
 
 ```python
 # scripts/check_quarantine.py
@@ -215,19 +223,41 @@ import pathlib
 import re
 import sys
 
+SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".java", ".kt", ".cs"}
+TAG = re.compile(r"""@quarantine|mark\.quarantine|["']quarantine["']""")
+MAX_DAYS = 14
+
+folder = pathlib.Path(sys.argv[1])
+files = [p for p in folder.rglob("*") if p.is_file() and p.suffix in SUFFIXES]
+if not files:
+    sys.exit(f"no test files in {folder}: wrong folder?")
+
+today = datetime.date.today()
 problems = []
-for path in pathlib.Path(sys.argv[1]).rglob("*"):
-    if not path.is_file() or path.suffix not in {".ts", ".js", ".py", ".java"}:
-        continue
+for path in files:
+    documented = False
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if "QUARANTINE" not in line:
-            continue
-        fields = dict(re.findall(r"(\w+)=(\S+)", line))
-        missing = {"ticket", "owner", "expires", "cause"} - fields.keys()
-        if missing:
-            problems.append(f"{path}:{number}: missing {', '.join(sorted(missing))}")
-        elif datetime.date.fromisoformat(fields["expires"]) < datetime.date.today():
-            problems.append(f"{path}:{number}: expired on {fields['expires']}")
+        where = f"{path}:{number}"
+        if "QUARANTINE" in line:
+            documented = True
+            fields = dict(re.findall(r"(\w+)=(\S+)", line))
+            missing = {"ticket", "owner", "expires", "cause"} - fields.keys()
+            if missing:
+                problems.append(f"{where}: missing {', '.join(sorted(missing))}")
+                continue
+            try:
+                days = (datetime.date.fromisoformat(fields["expires"]) - today).days
+            except ValueError:
+                problems.append(f"{where}: invalid date {fields['expires']}")
+                continue
+            if days < 0:
+                problems.append(f"{where}: expired on {fields['expires']}")
+            elif days > MAX_DAYS:
+                problems.append(f"{where}: expires more than {MAX_DAYS} days from now")
+        elif TAG.search(line):
+            if not documented:
+                problems.append(f"{where}: quarantined without a QUARANTINE comment")
+            documented = False
 sys.exit("\n".join(problems) or 0)
 ```
 

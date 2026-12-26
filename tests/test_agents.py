@@ -32,6 +32,13 @@ class ReadOnlyAgents(unittest.TestCase):
                 header = yaml.safe_load((ROOT / f"agents/claude/{path.stem}.yml").read_text(encoding="utf-8"))
                 self.assertEqual(header["tools"], "Read, Grep, Glob, Bash, Skill")
 
+    def test_qa_expert_is_chosen_for_unit_tests(self):
+        meta, _ = split_frontmatter((ROOT / "qa-expert.md").read_text(encoding="utf-8"))
+        claude = yaml.safe_load((ROOT / "agents/claude/qa-expert.yml").read_text(encoding="utf-8"))
+        for description in (meta["description"], claude["description"]):
+            self.assertRegex(description, r"(?i)\bunit\b")
+            self.assertRegex(description, "(?i)vitest")
+
 
 if __name__ == "__main__":
     unittest.main()
