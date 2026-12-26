@@ -2,6 +2,34 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.3.0] - não lançada
+
+Dois agentes e quatro skills novas. Quem já usa o `qa-expert` precisa rodar o instalador de novo para recebê-los.
+
+### Adicionado
+
+- **Agente `qa-reviewer`**: revisa testes que não escreveu e aponta os que passariam mesmo com o código quebrado. Não edita arquivos.
+- **Agente `qa-triage`**: investiga falhas de teste e de CI e separa bug do produto, defeito do teste e problema de ambiente. Sem evidência, responde "inconclusiva". Não edita arquivos.
+- **Skill `test-strategy`**: matriz de risco, nível de teste por risco, o que fica sem teste e critérios de release respondidos com sim ou não.
+- **Skill `unit-testing`**: Vitest, Jest, pytest e JUnit 5/6, com cobertura das linhas alteradas.
+- **Skill `test-review`**: revisão de testes, com mutation testing (StrykerJS, Stryker.NET, mutmut e PIT).
+- **Skill `flaky-triage`**: reproduzir, isolar e pôr em quarentena com ticket e prazo.
+- `tests/behavior/`: casos que medem o efeito das skills com modelos reais. Rodam à mão, fora do CI, porque consomem tokens.
+
+### Alterado
+
+- **install.sh**: instala os 3 agentes no opencode e no Claude Code. Os cabeçalhos do Claude ficam em `agents/claude/`.
+- **qa-expert**: encaminha pedidos de revisão e de triagem para os novos agentes.
+- **playwright**, **cypress** e **mobile-tests**: apontam para `unit-testing` quando o teste é unitário.
+- O validador confere os cabeçalhos do Claude, se todo agente tem o par nas duas ferramentas e se as contagens de skills e agentes da documentação estão certas.
+
+### Limites conhecidos
+
+- O `qa-reviewer` e o `qa-triage` mantêm o terminal, e um comando ainda pode alterar arquivos.
+- A `test-strategy` não passa no próprio caso de teste com o Haiku: inventou números nas 2 execuções. Com o Sonnet, passou em 3 de 3. Confira números e afirmações sobre o seu projeto.
+- A `unit-testing` teve os exemplos executados, mas não tem caso de comportamento com modelo.
+- Os exemplos de Swift, Dart, Detox e BrowserStack não foram executados.
+
 ## [0.2.2] - 2026-12-26
 
 ### Corrigido

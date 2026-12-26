@@ -1,6 +1,6 @@
 # qa-expert-agent
 
-Agente **`qa-expert`** de Quality Engineering — cobre estratégia de testes, E2E, contratos, mobile, acessibilidade, performance **e execução em device farms na nuvem**. Nasceu no [opencode](https://opencode.ai) e roda também em **Claude Code, Cursor, GitHub Copilot e Codex**: o corpo do agente e as 16 skills são portáveis — muda só o frontmatter e a pasta de instalação.
+Três agentes de Quality Engineering: o **`qa-expert`** planeja e escreve testes, o **`qa-reviewer`** revisa e o **`qa-triage`** investiga falhas. Cobrem estratégia, testes unitários, API, E2E, contratos, mobile, acessibilidade, performance **e execução em device farms na nuvem**. Nasceu no [opencode](https://opencode.ai) e roda também em **Claude Code, Cursor, GitHub Copilot e Codex**: o corpo do `qa-expert` e as 16 skills são portáveis — muda só o frontmatter e a pasta de instalação. O revisor e a triagem são instalados no opencode e no Claude Code.
 
 > Arquitetura é o teto. Qualidade é a base. Sem base, o teto cai.
 
@@ -57,6 +57,8 @@ O `qa-expert` faz o **skill routing** — lê o contexto (`package.json`, `pubsp
   - Pact: `npm test` (consumer) · `npm run pact:verify` (provider)
   - API: `newman run col.json --reporters cli,junit` · `mvn -Dtest=*ApiTest test` · `pytest tests/api`
   - Dashboards: `python3 tools/junit_dashboard.py "reports/**/*.xml" -o dashboard.html` · `allure generate`
+- **Quem escreve não aprova** — a revisão fica com o `qa-reviewer`, que não edita e pergunta de cada teste: se o código quebrar, ele falha?
+- **Falha tem causa, não palpite** — o `qa-triage` só classifica com evidência; sem ela, responde "inconclusiva" e diz o que falta.
 - **Relatório estruturado** — JUnit XML/JSON/HTML quando possível, nunca só console.
 
 ## Estrutura do repo
@@ -123,6 +125,8 @@ mkdir -p ~/.config/opencode/agents ~/.config/opencode/skills
 cp qa-expert.md agents/*.md ~/.config/opencode/agents/
 cp -r skills/* ~/.config/opencode/skills/
 ```
+
+> **Versões do opencode:** os 3 agentes foram conferidos na 1.17.15 e na 2.6.7, com um modelo simulado: são encontrados, respondem, e o `qa-reviewer` e o `qa-triage` não recebem ferramenta de edição nem de delegação. O cabeçalho usa `permission`, o formato da versão 1. A versão 2 o converte sozinha; o formato novo (`permissions`) é ignorado pela versão 1.
 
 ### Claude Code — automático
 
@@ -200,8 +204,8 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 
 | Ferramenta | Arquivo do agente | Frontmatter | Skills |
 |---|---|---|---|
-| **opencode** | `~/.config/opencode/agents/qa-expert.md` | `mode`/`color`/`permission` (como está) | `~/.config/opencode/skills/*` (nativas) |
-| **Claude Code** | `~/.claude/agents/qa-expert.md` | `name` + `description` + `model` | `~/.claude/skills/*` (mesmo `SKILL.md`) |
+| **opencode** | `~/.config/opencode/agents/*.md` (os 3) | `mode`/`color`/`permission` (como está) | `~/.config/opencode/skills/*` (nativas) |
+| **Claude Code** | `~/.claude/agents/*.md` (os 3) | `name` + `description` + `model` | `~/.claude/skills/*` (mesmo `SKILL.md`) |
 | **Cursor** | `.cursor/rules/qa-expert.mdc` | `description` + `alwaysApply: false` | `skills/` no repo (sob demanda) |
 | **Copilot** | `.github/instructions/qa-expert.instructions.md` | `applyTo: "**"` | `skills/` no repo (sob demanda) |
 | **Codex** | `AGENTS.md` (raiz ou `~/.codex/`) | — (markdown puro) | `skills/` no repo (sob demanda) |
@@ -225,13 +229,13 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 ## Stack do agente
 
 - **Ferramentas:** opencode (casa), Claude Code, Cursor, GitHub Copilot, Codex
-- **Formato canônico:** subagent do opencode (`mode: subagent`, `permission: edit/bash ask`, `color: #ef4444`) — adaptado por ferramenta na instalação
+- **Formato canônico:** subagent do opencode (`mode: subagent`, `permission`) — `edit` e `bash` pedem confirmação no `qa-expert`; no `qa-reviewer` e no `qa-triage`, `edit` e `task` são negados — adaptado por ferramenta na instalação
 - **Modelo:** o da sua sessão — no opencode basta não definir `model`; no Claude Code o instalador grava `model: inherit`. Na parceria [opencode](https://opencode.ai/go?ref=N7RAC3TFM1) rodo com **GLM 5.2**.
 - **Idioma das respostas:** PT-BR
 
 ## Estrutura do agente
 
-`qa-expert.md` segue o formato de agente do opencode:
+Os três seguem o formato de agente do opencode. O `qa-expert.md` tem:
 
 - **frontmatter** — descrição, exemplos de dispatch, `mode`, `color`, permissões
 - **skill routing** — tabela verba→skill acionada antes de agir + heurísticas de inspeção (16 skills no bundle)
@@ -240,6 +244,8 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 - **formato de output** — resumo + arquivos + verificação cru + próximos passos
 
 Cada `skills/<name>/SKILL.md` é uma skill reutilizável no formato opencode — checklist específico da ferramenta, anti-patterns, comandos de verificação. Podem ser invocadas também diretamente por outros agentes, não só pelo `qa-expert`.
+
+O efeito de `test-review`, `flaky-triage` e `test-strategy` foi medido com modelos reais, com e sem cada uma. Os resultados, incluindo o que falhou, estão em [`tests/behavior/RESULTADOS.md`](./tests/behavior/RESULTADOS.md).
 
 ## Fork / contribuição
 
