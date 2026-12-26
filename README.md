@@ -39,7 +39,7 @@ O `qa-expert` faz o **skill routing** — lê o contexto (`package.json`, `pubsp
   - `npx playwright test` · `npx cypress run --spec` · `mvn test` / `pytest` / `dotnet test`
   - `k6 run` · `locust -f locustfile.py --headless ...` · `jmeter -n -t plan.jmx -l out.jtl`
   - `xcodebuild test -scheme <scheme>` · `flutter test integration_test/`
-  - axe: parte da run E2E via `@axe-core/playwright` / `@axe-core/cypress`
+  - axe: parte da run E2E via `@axe-core/playwright` / `cypress-axe`
   - Pact: `npm test` (consumer) · `npm run pact:verify` (provider)
   - API: `newman run col.json --reporters cli,junit` · `mvn -Dtest=*ApiTest test` · `pytest tests/api`
   - Dashboards: `python3 tools/junit_dashboard.py "reports/**/*.xml" -o dashboard.html` · `allure generate`
@@ -64,6 +64,10 @@ qa-expert-agent/
 │   ├── browserstack/SKILL.md
 │   └── test-dashboards/SKILL.md
 ├── install.sh              # instalador (one-liner)
+├── scripts/validate_skills.py   # valida skills, pacotes e links (roda no CI)
+├── tests/                  # testes do instalador, do validador e do gerador de dashboard
+├── CHANGELOG.md
+├── LICENSE                 # MIT
 ├── README.md
 └── _config.yml
 ```
@@ -87,7 +91,7 @@ O agente e as skills são **uma fonte só** pra qualquer ferramenta — muda só
 curl -fsSL https://raw.githubusercontent.com/emersinrp/qa-expert-agent/master/install.sh | bash
 ```
 
-Instala o agente `qa-expert` e as 12 skills em `~/.config/opencode/` (com backup de qualquer versão anterior). Na próxima sessão, qualquer tarefa de teste despacha o `qa-expert` automaticamente. Prefere revisar antes? [Leia o `install.sh`](./install.sh) — ele só baixa o repo e copia os arquivos.
+Instala o agente `qa-expert` e as 12 skills em `~/.config/opencode/` (arquivos existentes que mudariam são copiados antes para `~/.config/opencode/backups/`). Na próxima sessão, qualquer tarefa de teste despacha o `qa-expert` automaticamente. Prefere revisar antes? [Leia o `install.sh`](./install.sh) — ele só baixa o repo e copia os arquivos.
 
 Manual:
 
@@ -112,12 +116,13 @@ Manual — salve o agente em `~/.claude/agents/qa-expert.md` com este cabeçalho
 ---
 name: qa-expert
 description: >-
-  Quality Engineering specialist — test strategy, E2E, contract, mobile,
-  accessibility, and performance testing. Use for writing/maintaining tests,
-  choosing a framework, debugging a flaky test, designing a test pyramid, or
-  wiring tests into CI. Covers playwright, cypress, selenium, k6, locust,
-  jmeter, axe-core, pact, mobile E2E (xcuitest/detox/flutter/maestro), and
-  browserstack.
+  Quality Engineering specialist — test strategy, E2E, API, contract, mobile,
+  accessibility, and performance testing, plus test result dashboards. Use for
+  writing/maintaining tests, choosing a framework, debugging a flaky test,
+  designing a test pyramid, wiring tests into CI, or reporting results. Covers
+  playwright, cypress, selenium, API testing (supertest/REST-assured/pytest),
+  k6, locust, jmeter, axe-core, pact, mobile E2E
+  (xcuitest/detox/flutter/maestro), browserstack, and JUnit/Allure reports.
 model: inherit
 ---
 
@@ -206,7 +211,14 @@ Cada `skills/<name>/SKILL.md` é uma skill reutilizável no formato opencode —
 
 ## Fork / contribuição
 
-Fork à vontade. Sugestões de skills novas, ajustes de roteamento ou exemplos de dispatch extras → abre issue ou PR.
+Fork à vontade — a licença é [MIT](./LICENSE). Sugestões de skills novas, ajustes de roteamento ou exemplos de dispatch extras → abre issue ou PR. O que mudou em cada versão está no [CHANGELOG](./CHANGELOG.md).
+
+Antes de abrir o PR, rode a mesma validação do CI (requer Python 3 e `pip install pyyaml`):
+
+```bash
+python3 scripts/validate_skills.py --packages --links
+python3 -m unittest discover -s tests
+```
 
 ## Autor
 
