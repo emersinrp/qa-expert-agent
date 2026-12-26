@@ -169,6 +169,20 @@ def check_skill(directory, text):
     return errors
 
 
+def check_agent(name, text):
+    try:
+        meta, _ = split_frontmatter(text)
+    except (ValueError, yaml.YAMLError) as exc:
+        return [f"{name}: {exc}"]
+    errors = []
+    if not meta.get("description"):
+        errors.append(f"{name}: description vazia")
+    # No opencode, omitir `model` já herda o modelo da sessão; `inherit` só existe no Claude Code.
+    if "model" in meta and "/" not in str(meta["model"]):
+        errors.append(f"{name}: model '{meta['model']}' não é provedor/modelo (omita para herdar o da sessão)")
+    return errors
+
+
 def check_catalog(skills, documents):
     """Toda skill é roteada/documentada, e as contagens 'N skills' batem."""
     errors = []
@@ -241,12 +255,7 @@ def main():
         errors.append("nenhuma skill encontrada em skills/*/SKILL.md")
     for directory, text in skill_files.items():
         errors += check_skill(directory, text)
-    try:
-        meta, _ = split_frontmatter(documents["qa-expert.md"])
-        if not meta.get("description"):
-            errors.append("qa-expert.md: description vazia")
-    except (ValueError, yaml.YAMLError) as exc:
-        errors.append(f"qa-expert.md: {exc}")
+    errors += check_agent("qa-expert.md", documents["qa-expert.md"])
     errors += check_catalog(list(skill_files), documents)
 
     pages = {k: v for k, v in documents.items() if k.endswith(".md")}

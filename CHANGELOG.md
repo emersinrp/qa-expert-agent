@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.2] - não lançada
+
+### Corrigido
+
+- **opencode 1.x**: o agente não rodava (reproduzido na 1.17.15) e falhava com `Model not found: inherit/.`, porque `model: inherit` só existe no Claude Code. O campo saiu do `qa-expert.md`; sem ele, o opencode usa o modelo da sessão. Quem já instalou precisa rodar o instalador de novo.
+- O validador reprova `model` que não esteja no formato `provedor/modelo`.
+
 ## [0.2.1] - 2026-12-26
 
 Correções no conteúdo das skills, licença e validação automática. Nenhuma skill nova.

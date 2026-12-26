@@ -44,7 +44,6 @@ description: |
   <commentary>Functional API testing, not contract -> api-testing skill applies.</commentary>
   </example>
 mode: subagent
-model: inherit
 color: "#ef4444"
 permission:
   edit: ask

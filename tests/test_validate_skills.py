@@ -26,6 +26,22 @@ class Skill(unittest.TestCase):
         self.assertEqual(len(v.check_skill("demo", "---\nname: [x\n---\n")), 1)
 
 
+class Agent(unittest.TestCase):
+    def test_valid_with_or_without_model(self):
+        for model in ("", "model: anthropic/claude-x\n"):
+            with self.subTest(model):
+                self.assertEqual(v.check_agent("a.md", f"---\ndescription: x\n{model}---\n"), [])
+
+    def test_opencode_model_needs_a_provider(self):
+        # opencode lê "inherit" como nome de provedor: "Model not found: inherit/."
+        text = "---\ndescription: x\nmodel: inherit\n---\n"
+        self.assertIn("provedor/modelo", v.check_agent("a.md", text)[0])
+
+    def test_broken_agent(self):
+        self.assertIn("vazia", v.check_agent("a.md", "---\nmode: subagent\n---\n")[0])
+        self.assertIn("sem frontmatter", v.check_agent("a.md", "# x\n")[0])
+
+
 class Catalog(unittest.TestCase):
     def test_unrouted_skill_and_wrong_count(self):
         docs = {"qa-expert.md": "`a`", "README.md": "`a` `b` as 3 skills", "install.sh": "as 2 skills"}

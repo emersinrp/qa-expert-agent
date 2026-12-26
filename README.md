@@ -172,7 +172,7 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 
 | Ferramenta | Arquivo do agente | Frontmatter | Skills |
 |---|---|---|---|
-| **opencode** | `~/.config/opencode/agents/qa-expert.md` | `mode`/`model`/`color`/`permission` (como está) | `~/.config/opencode/skills/*` (nativas) |
+| **opencode** | `~/.config/opencode/agents/qa-expert.md` | `mode`/`color`/`permission` (como está) | `~/.config/opencode/skills/*` (nativas) |
 | **Claude Code** | `~/.claude/agents/qa-expert.md` | `name` + `description` + `model` | `~/.claude/skills/*` (mesmo `SKILL.md`) |
 | **Cursor** | `.cursor/rules/qa-expert.mdc` | `description` + `alwaysApply: false` | `skills/` no repo (sob demanda) |
 | **Copilot** | `.github/instructions/qa-expert.instructions.md` | `applyTo: "**"` | `skills/` no repo (sob demanda) |
@@ -194,14 +194,14 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 
 - **Ferramentas:** opencode (casa), Claude Code, Cursor, GitHub Copilot, Codex
 - **Formato canônico:** subagent do opencode (`mode: subagent`, `permission: edit/bash ask`, `color: #ef4444`) — adaptado por ferramenta na instalação
-- **Modelo:** `model: inherit` — usa o modelo da sua sessão. Na parceria [opencode](https://opencode.ai/go?ref=N7RAC3TFM1) rodo com **GLM 5.2**.
+- **Modelo:** o da sua sessão — no opencode basta não definir `model`; no Claude Code o instalador grava `model: inherit`. Na parceria [opencode](https://opencode.ai/go?ref=N7RAC3TFM1) rodo com **GLM 5.2**.
 - **Idioma das respostas:** PT-BR
 
 ## Estrutura do agente
 
 `qa-expert.md` segue o formato de agente do opencode:
 
-- **frontmatter** — descrição, exemplos de dispatch, `mode`, `model`, `color`, permissões
+- **frontmatter** — descrição, exemplos de dispatch, `mode`, `color`, permissões
 - **skill routing** — tabela verba→skill acionada antes de agir + heurísticas de inspeção (12 skills no bundle)
 - **processo** — inspect → apply skill → pirâmide → author from scenario (BDD) → verify by running → flakiness hygiene → report
 - **padrões de qualidade** — pirâmide, BDD-first, seletores, determinismo, CI gate, segurança, reporting

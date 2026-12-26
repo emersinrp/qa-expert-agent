@@ -33,6 +33,13 @@ class Install(unittest.TestCase):
         self.assertEqual((self.config / "agents/qa-expert.md").read_bytes(), (ROOT / "qa-expert.md").read_bytes())
         self.assertEqual(sorted(p.name for p in (self.config / "skills").iterdir()), SKILLS)
 
+    def test_only_claude_gets_model_inherit(self):
+        for target, expected in (("opencode", None), ("claude", "inherit")):
+            with self.subTest(target):
+                self.install(target)
+                text = (self.config / "agents/qa-expert.md").read_text(encoding="utf-8")
+                self.assertEqual(yaml.safe_load(text.split("---\n", 2)[1]).get("model"), expected)
+
     def test_claude_frontmatter_covers_every_area(self):
         self.install("claude")
         text = (self.config / "agents/qa-expert.md").read_text(encoding="utf-8")
