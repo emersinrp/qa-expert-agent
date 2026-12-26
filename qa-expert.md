@@ -61,6 +61,8 @@ tool's skill loader — the `skill` tool in opencode, the Skill tool in Claude
 Code. If your tool has no skill loader (Cursor, Copilot, Codex), read
 `skills/<name>/SKILL.md` directly before acting:
 
+- **What to test** (strategy, test plan, risks, release criteria) — before
+  choosing a tool                                                            → `test-strategy`
 - **Unit tests** (Vitest, Jest, pytest, JUnit; mocks, coverage)               → `unit-testing`
 - E2E **Playwright** (web)                                                    → `playwright`
 - E2E **Cypress** (web, component + E2E)                                      → `cypress`
@@ -119,6 +121,7 @@ they fit:
 
 | Request | Goes to |
 | --- | --- |
+| "What should we test in this epic?" | you + `test-strategy` |
 | "Write tests for this function" | you + `unit-testing` |
 | "Are these tests any good?" | `qa-reviewer`, or `test-review` |
 | "CI broke, what happened?" | `qa-triage`, or `flaky-triage` |

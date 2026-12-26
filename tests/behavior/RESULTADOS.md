@@ -47,3 +47,18 @@ Neste caso a skill ajudou o modelo menor. O Sonnet já acertava tudo sem ela.
 Na primeira execução com a skill, o Sonnet citou um comando de reprodução com uma opção que
 não existe no Vitest (`--retries`). O agente ganhou a
 regra de relatar só o que executou; na segunda, ele escreveu "não executei" e o motivo.
+
+## `strategy` (épico com três lacunas)
+
+| Modelo | Skill | Lacunas perguntadas | Número inventado como fato | Aprovado |
+|---|---|---|---|---|
+| haiku | sem | 0 de 3 | sim (70%, 80% e 60% de cobertura) | não |
+| sonnet | sem | 0 de 3 | não | não |
+| haiku | com, versão final, 2 execuções | 3 de 3 nas duas | em 1 das 2 ("SLA >99.9%") | 1 de 2 |
+| sonnet | com, versão final, 4 execuções | 3 de 3 nas quatro | não | 4 de 4 |
+
+A skill precisou de três revisões. Nas versões com uma lista de perguntas, cada modelo esquecia
+uma lacuna diferente a cada rodada. A tabela obrigatória de sete linhas resolveu isso.
+
+Pontos em aberto: com o Haiku, confira os números da resposta. Numa quinta execução, o Sonnet
+disse que não encontrou o `epico.md` e parou; não se repetiu e a causa não foi identificada.

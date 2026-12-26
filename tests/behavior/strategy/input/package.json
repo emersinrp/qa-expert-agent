@@ -1,0 +1,1 @@
+{ "name": "loja", "private": true, "devDependencies": { "@playwright/test": "1.66.1", "vitest": "5.1.2" } }
