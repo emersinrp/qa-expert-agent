@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.3.1] - não lançada
+## [0.3.1] - 2026-12-26
 
 Corrige os achados menores da revisão da v0.3.0.
 
