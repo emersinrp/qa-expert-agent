@@ -86,7 +86,10 @@ qa-expert-agent/
 │   ├── test-review/SKILL.md
 │   ├── flaky-triage/SKILL.md
 │   └── test-dashboards/SKILL.md
+├── plugins/qa-expert-agent/  # plugin do Claude Code, gerado: não edite à mão
+├── packaging/              # manifestos, README e logo dos plugins
 ├── install.sh              # instalador (one-liner)
+├── scripts/build_plugin.py      # gera o plugin e o ZIP da OpenAI
 ├── scripts/validate_skills.py   # valida skills, pacotes e links (roda no CI)
 ├── tests/                  # testes do instalador, do validador, dos agentes e do dashboard
 │   └── behavior/           # casos com modelo real, fora do CI
@@ -135,6 +138,14 @@ curl -fsSL https://raw.githubusercontent.com/emersinrp/qa-expert-agent/master/in
 ```
 
 Instala em `~/.claude/` (os mesmos 3 agentes e 16 skills — o formato `SKILL.md` é idêntico). O instalador **gera o frontmatter do Claude** por cima do corpo canônico, porque o `mode`/`color`/`permission` do opencode não se aplicam aqui.
+
+Prefere como plugin? Dentro do Claude Code (2.1.275 ou mais novo):
+
+```
+/plugin install qa-expert-agent --marketplace emersinrp/qa-expert-agent
+```
+
+Use o plugin **ou** o instalador. Com os dois, cada agente e cada skill aparece duas vezes.
 
 Manual — salve o agente em `~/.claude/agents/qa-expert.md` com este cabeçalho (o mesmo de [`agents/claude/qa-expert.yml`](./agents/claude/qa-expert.yml)) + o «corpo do agente», e copie as skills:
 
@@ -252,6 +263,8 @@ Os casos de revisão, triagem e estratégia foram rodados com modelos reais, com
 ## Fork / contribuição
 
 Fork à vontade — a licença é [MIT](./LICENSE). Sugestões de skills novas, ajustes de roteamento ou exemplos de dispatch extras → abre issue ou PR. O que mudou em cada versão está no [CHANGELOG](./CHANGELOG.md).
+
+Mudou um agente, uma skill ou algo em `packaging/`? Atualize os pacotes de plugin com `python3 scripts/build_plugin.py`.
 
 Antes de abrir o PR, rode a mesma validação do CI (requer Python 3 e `pip install pyyaml`):
 

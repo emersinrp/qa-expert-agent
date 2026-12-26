@@ -1,0 +1,6 @@
+{
+  "name": "emersinrp",
+  "description": "Agentes e skills de QA",
+  "owner": { "name": "Emerson Rodrigues", "url": "https://github.com/emersinrp" },
+  "plugins": [{ "name": "qa-expert-agent", "source": "./plugins/qa-expert-agent" }]
+}

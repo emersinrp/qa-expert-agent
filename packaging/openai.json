@@ -1,0 +1,41 @@
+{
+  "name": "qa-expert-agent",
+  "version": "0.4.0",
+  "description": "Testing skills to plan and write tests, review whether existing tests would catch a bug, and find out why CI failed. Covers unit, API, E2E, contract, mobile, accessibility and performance testing.",
+  "author": { "name": "Emerson Rodrigues", "url": "https://github.com/emersinrp" },
+  "homepage": "https://github.com/emersinrp/qa-expert-agent",
+  "repository": "https://github.com/emersinrp/qa-expert-agent",
+  "license": "MIT",
+  "keywords": ["qa", "testing", "test-review", "flaky-tests", "playwright", "cypress", "api-testing", "contract-testing", "accessibility", "performance", "mobile-testing"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "QA Expert Agent",
+    "shortDescription": "QA skills for the whole suite",
+    "longDescription": "Testing skills for developers and QA engineers. The qa-expert skill looks at the project and picks the right one: test strategy, unit, API, E2E (Playwright, Cypress, Selenium), contract (Pact), mobile, accessibility (axe-core), performance (k6, Locust, JMeter), BrowserStack and test reports. test-review finds tests that would stay green if the code broke. flaky-triage classifies a failed run as product bug, test defect, environment or inconclusive, with evidence.\n\nThe plugin contains instructions only: no server, no telemetry and no credentials. Running the generated tests requires the project's own tools. The skills were written for local projects, so they work best where the model can read files and run commands.",
+    "developerName": "Emerson Rodrigues",
+    "category": "Developer Tools",
+    "capabilities": ["Plan and write tests", "Review existing tests", "Investigate CI failures"],
+    "websiteURL": "https://github.com/emersinrp/qa-expert-agent",
+    "supportURL": "https://github.com/emersinrp/qa-expert-agent/issues",
+    "defaultPrompt": [
+      "Would the tests in this project fail if the code broke?",
+      "CI failed. Find out why, with evidence.",
+      "What should we test in this feature, and at which level?"
+    ],
+    "brandColor": "#0B7A45",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "publication": {
+        "translations": {
+          "pt-BR": {
+            "subtitle": "Skills de QA para a suíte toda",
+            "description": "Skills de teste para quem desenvolve e para quem trabalha com QA: planejar e escrever testes, revisar se os testes existentes pegariam um bug e descobrir por que o CI falhou, com evidência."
+          }
+        }
+      }
+    }
+  }
+}

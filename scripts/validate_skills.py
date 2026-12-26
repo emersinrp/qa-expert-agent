@@ -292,6 +292,7 @@ def main():
 
     pages = {k: v for k, v in documents.items() if k.endswith(".md")}
     pages.update(agent_texts)
+    pages["packaging/README.md"] = (ROOT / "packaging/README.md").read_text(encoding="utf-8")
     pages.update({f"skills/{d}/SKILL.md": t for d, t in skill_files.items()})
     for name, text in pages.items():
         errors += check_syntax(name, text)

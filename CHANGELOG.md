@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.4.0] - não lançada
+
+Pacotes de plugin para o diretório da Anthropic e para o da OpenAI. Agentes e skills não mudaram.
+
+### Adicionado
+
+- **Plugin do Claude Code** em `plugins/qa-expert-agent/`, com os 3 agentes e as 16 skills. O repositório também é um marketplace, então dá para instalar sem o `install.sh`.
+- **Pacote da OpenAI**: um ZIP gerado em `dist/`, só com skills, porque ela não aceita agentes. O `qa-expert` entra como uma skill que escolhe as outras.
+- `scripts/build_plugin.py`: gera os dois pacotes. Os testes reprovam se `plugins/` estiver diferente das fontes.
+
+### Limites conhecidos
+
+- O pacote da OpenAI foi conferido contra a documentação, mas ainda não foi enviado ao portal nem testado no Codex ou no ChatGPT.
+
 ## [0.3.1] - 2026-12-26
 
 Corrige os achados menores da revisão da v0.3.0.

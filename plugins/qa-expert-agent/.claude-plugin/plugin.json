@@ -1,0 +1,11 @@
+{
+  "name": "qa-expert-agent",
+  "displayName": "QA Expert Agent",
+  "version": "0.4.0",
+  "description": "Three QA agents and 16 testing skills: plan and write tests, review whether existing tests would catch a bug, and find out why CI failed. Covers unit, API, E2E, contract, mobile, accessibility and performance testing.",
+  "author": { "name": "Emerson Rodrigues", "url": "https://github.com/emersinrp" },
+  "homepage": "https://github.com/emersinrp/qa-expert-agent",
+  "repository": "https://github.com/emersinrp/qa-expert-agent",
+  "license": "MIT",
+  "keywords": ["qa", "testing", "test-review", "flaky-tests", "playwright", "cypress", "api-testing", "contract-testing", "accessibility", "performance", "mobile-testing"]
+}
