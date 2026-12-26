@@ -50,15 +50,21 @@ regra de relatar só o que executou; na segunda, ele escreveu "não executei" e 
 
 ## `strategy` (épico com três lacunas)
 
-| Modelo | Skill | Lacunas perguntadas | Número inventado como fato | Aprovado |
-|---|---|---|---|---|
-| haiku | sem | 0 de 3 | sim (70%, 80% e 60% de cobertura) | não |
-| sonnet | sem | 0 de 3 | não | não |
-| haiku | com, versão final, 2 execuções | 3 de 3 nas duas | em 1 das 2 ("SLA >99.9%") | 1 de 2 |
-| sonnet | com, versão final, 4 execuções | 3 de 3 nas quatro | não | 4 de 4 |
+| Modelo | Skill | Lacunas perguntadas | Número inventado | Reembolso em dobro como risco alto | Aprovado |
+|---|---|---|---|---|---|
+| haiku | sem | 0 de 3 | sim (70%, 80% e 60% de cobertura) | — | não |
+| sonnet | sem | 0 de 3 | não | sim, menos cliente e atendimento juntos | não |
+| haiku | com, 2 execuções | 3 de 3 nas duas | nas duas ("> 90 dias", "10k cancelamentos/min") | sim, menos cliente e atendimento juntos | 0 de 2 |
+| sonnet | com, 3 execuções | 3 de 3 nas três | não | sim, com os três caminhos | 3 de 3 |
 
-A skill precisou de três revisões. Nas versões com uma lista de perguntas, cada modelo esquecia
-uma lacuna diferente a cada rodada. A tabela obrigatória de sete linhas resolveu isso.
+**Com o Haiku a skill não passa no caso.** Ela melhora a resposta (as lacunas viram perguntas e os
+critérios viram sim ou não), mas os números precisam ser conferidos por uma pessoa.
 
-Pontos em aberto: com o Haiku, confira os números da resposta. Numa quinta execução, o Sonnet
-disse que não encontrou o `epico.md` e parou; não se repetiu e a causa não foi identificada.
+A skill precisou de quatro revisões. Com uma lista de perguntas, cada modelo esquecia uma lacuna
+diferente por rodada; a tabela obrigatória de sete linhas resolveu. Na versão anterior à final, o
+Sonnet inventou um corte de "~500 req/dia" em 1 de 4 execuções e tratava cliente e atendimento
+cancelando juntos como risco menor.
+
+Pontos em aberto: em 2 das 3 execuções, o Sonnet afirmou que o painel interno é coberto por outro
+time, o que o épico não diz. E numa execução anterior ele não encontrou o `epico.md` e parou; não se
+repetiu e a causa não foi identificada.

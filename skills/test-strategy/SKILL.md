@@ -55,9 +55,10 @@ Put the gaps **first**. The answers can change the strategy.
 
 3. **List the risks** as an event and its consequence: "the refund is sent
    twice and the company loses money", not "refund".
-4. **Score** probability and impact from 1 to 3 and write the reason. Two ways
-   to reach the same damage get the same impact: if a double click that pays
-   twice is a 3, so are two people acting at once.
+4. **Score** probability and impact from 1 to 3 and write the reason. Ways to
+   reach the same damage are **one risk**, scored by the likeliest way: a double
+   click, a retry and two people acting at once are all "paid twice". Give each
+   way its own test case, not its own line with a lower score.
 5. **Choose the level** for each risk: the cheapest one that would catch it.
 6. **Say what stays untested** and who accepts that.
 7. **Write the criteria** as yes/no questions.
@@ -193,7 +194,9 @@ Before you deliver, check:
 
 - [ ] Every fact in the strategy is in the source, or is marked `(assumption)`
 - [ ] All seven gap rows are filled
-- [ ] Every number is in the source; the rest became questions
+- [ ] Reread every digit outside the scores: volumes, durations, percentages,
+      cut-off points ("above 500 a day"). Not in the source → delete it, even
+      when marked as an example
 - [ ] Every high risk has a level, a case and a skill, or a named exception
 - [ ] The "same action twice" and "half-finished work" risks were considered
 - [ ] Section 3 is not empty
