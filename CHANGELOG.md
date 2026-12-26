@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.3.0] - não lançada
+## [0.3.0] - 2026-12-26
 
 Dois agentes e quatro skills novas. Quem já usa o `qa-expert` precisa rodar o instalador de novo para recebê-los.
 
@@ -22,7 +22,6 @@ Dois agentes e quatro skills novas. Quem já usa o `qa-expert` precisa rodar o i
 - **qa-expert**: encaminha pedidos de revisão e de triagem para os novos agentes.
 - **playwright**, **cypress** e **mobile-tests**: apontam para `unit-testing` quando o teste é unitário.
 - O validador confere os cabeçalhos do Claude, se todo agente tem o par nas duas ferramentas e se as contagens de skills e agentes da documentação estão certas.
-
 - A descrição do **qa-expert** passou a citar testes unitários e a deixar revisão e triagem para os outros dois agentes.
 
 ### Limites conhecidos
