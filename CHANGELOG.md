@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [0.4.0] - não lançada
 
-Pacotes de plugin para o diretório da Anthropic e para o da OpenAI. Agentes e skills não mudaram.
+Pacotes de plugin para o diretório da Anthropic e para o da OpenAI, e agentes que respondem no idioma de quem pergunta. As skills não mudaram.
 
 ### Adicionado
 
@@ -12,8 +12,15 @@ Pacotes de plugin para o diretório da Anthropic e para o da OpenAI. Agentes e s
 - **Pacote da OpenAI**: um ZIP gerado em `dist/`, só com skills, porque ela não aceita agentes. O `qa-expert` entra como uma skill que escolhe as outras.
 - `scripts/build_plugin.py`: gera os dois pacotes. Os testes reprovam se `plugins/` estiver diferente das fontes.
 
+### Alterado
+
+- **Idioma**: os 3 agentes respondem no idioma do pedido, não mais sempre em português. Cada resposta começa dizendo o idioma escolhido.
+- As descrições do `qa-reviewer` e do `qa-triage` no Claude Code passaram para o inglês, com os exemplos de pedido em português mantidos.
+
 ### Limites conhecidos
 
+- O idioma pode sair errado quando o pedido está em inglês e os arquivos do projeto estão em português, principalmente com o Haiku. Os números estão em `tests/behavior/RESULTADOS.md`.
+- A skill `tests-back-performance-locust` está escrita em português.
 - O pacote da OpenAI foi conferido contra a documentação, mas ainda não foi enviado ao portal nem testado no Codex ou no ChatGPT.
 
 ## [0.3.1] - 2026-12-26

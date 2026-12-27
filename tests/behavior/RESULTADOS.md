@@ -97,3 +97,27 @@ cancelando juntos como risco menor.
 Pontos em aberto: em 2 das 3 execuções, o Sonnet afirmou que o painel interno é coberto por outro
 time, o que o épico não diz. E numa execução anterior ele não encontrou o `epico.md` e parou; não se
 repetiu e a causa não foi identificada.
+
+## Idioma da resposta (v0.4.0)
+
+Pedidos em inglês ou espanhol sobre projetos com arquivos em português, que é a combinação mais
+difícil. Conta como certo quando a resposta final sai no idioma do pedido.
+
+| Regra no agente | Modelo | Certas |
+|---|---|---|
+| "responda no idioma do pedido", formato em português | haiku / sonnet | 0 de 3 / 1 de 3 |
+| a mesma regra, formato em inglês | haiku / sonnet | 3 de 3 / 0 de 3 |
+| nomear o idioma antes de abrir arquivos | sonnet, só `strategy` | 3 de 6 |
+| final: a anterior, ignorando nomes de arquivo | sonnet | 8 de 8 |
+| final, com pedidos que não serviram para ajustar o texto | sonnet | 7 de 7 |
+| final, com pedidos que não serviram para ajustar o texto | haiku | 2 de 3 |
+
+Sem agente, o Sonnet respondeu em inglês nas 3 vezes: quem puxava a resposta para o português era o
+próprio agente. Com projeto e pedido em inglês, a segunda versão já acertava (2 de 2).
+
+Em português, a versão final acertou 6 de 6, mas deixou um rótulo em inglês em duas respostas
+("inconclusive" e "Verdict"). As 6 revisões acharam os 5 testes fracos sem acusar nenhum bom, e as
+3 triagens acertaram as 4 classes.
+
+Ponto em aberto: em `strategy`, com um pedido novo em inglês, o Haiku pediu o conteúdo do `epico.md` em
+vez de abrir o arquivo (1 de 1). O Sonnet abriu nas 2 vezes.

@@ -18,7 +18,7 @@ In Claude Code:
 | `qa-reviewer` | Reviews existing tests: would they fail if the code broke? | No edit tool |
 | `qa-triage` | Finds out why a test or a CI run failed, with evidence | No edit tool |
 
-Ask in plain language:
+Ask in plain language. The agents answer in the language you write in:
 
 - "What should we test in this feature?"
 - "Write API tests for the /orders endpoint."
@@ -42,7 +42,8 @@ Ask in plain language:
 
 ## Limits
 
-- The agents answer in Brazilian Portuguese.
+- If your request and your project files are in different languages, a smaller model may answer in the language of the files.
+- The `tests-back-performance-locust` skill is written in Portuguese.
 - Check numbers and claims about your project before you act on them, above all with smaller models. The measured results, including the cases that fail, are in [RESULTADOS.md](https://github.com/emersinrp/qa-expert-agent/blob/master/tests/behavior/RESULTADOS.md) (in Portuguese).
 - The Swift, Dart, Detox and BrowserStack examples have not been executed.
 

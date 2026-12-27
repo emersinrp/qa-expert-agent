@@ -1,4 +1,5 @@
 """Revisor e triagem leem e executam, mas não editam nem delegam a edição."""
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +11,19 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from validate_skills import split_frontmatter  # noqa: E402
 
 AGENTS = sorted(ROOT.glob("agents/*.md"))
+
+
+class AnswerLanguage(unittest.TestCase):
+    def test_every_agent_follows_the_language_of_the_request(self):
+        for path in [ROOT / "qa-expert.md", *AGENTS]:
+            with self.subTest(path.stem):
+                _, body = split_frontmatter(path.read_text(encoding="utf-8"))
+                # Nomear o idioma antes de abrir arquivos é o que segura a regra: sem isso, o Sonnet
+                # responde em português a pedidos em inglês quando o projeto está em português.
+                self.assertIn("Your first line, before any tool call, names", body)
+                self.assertTrue(body.strip().endswith("as they are in the source."))
+                # Um formato de resposta em português também puxa a resposta para o português.
+                self.assertIsNone(re.search(r"PT-BR|[ãõçáéíóúâêô]", body.replace("Respondendo em português", "")))
 
 
 class ReadOnlyAgents(unittest.TestCase):

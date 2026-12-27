@@ -244,7 +244,7 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 - **Ferramentas:** opencode (casa), Claude Code, Cursor, GitHub Copilot, Codex
 - **Formato canônico:** subagent do opencode (`mode: subagent`, `permission`) — `edit` e `bash` pedem confirmação no `qa-expert`; no `qa-reviewer` e no `qa-triage`, `edit` e `task` são negados — adaptado por ferramenta na instalação
 - **Modelo:** o da sua sessão — no opencode basta não definir `model`; no Claude Code o instalador grava `model: inherit`. Na parceria [opencode](https://opencode.ai/go?ref=N7RAC3TFM1) rodo com **GLM 5.2**.
-- **Idioma das respostas:** PT-BR
+- **Idioma das respostas:** o de quem pergunta
 
 ## Estrutura do agente
 
