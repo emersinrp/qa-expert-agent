@@ -52,6 +52,25 @@ class ClaudePlugin(unittest.TestCase):
         self.assertEqual(entry["name"], manifest["name"])
 
 
+    def test_listing_links_point_to_files_in_this_repo(self):
+        manifest = json.loads(self.files[".claude-plugin/plugin.json"])
+        for key in ("documentationUrl", "privacyPolicyUrl"):
+            path = manifest[key].removeprefix(f"{manifest['repository']}/blob/master/")
+            self.assertTrue((ROOT / path).is_file(), manifest[key])
+        self.assertEqual(manifest["supportUrl"], f"{manifest['repository']}/issues")
+
+    def test_readme_declares_every_service_named_in_the_skills(self):
+        """O diretório reprova destino de dados não declarado."""
+        readme = self.files["README.md"].decode()
+        text = "".join(d.decode() for n, d in self.files.items() if n.startswith("skills/"))
+        for service in ("GitHub Actions", "BrowserStack", "Sauce Labs", "LambdaTest", "Firebase Test Lab",
+                        "AWS Device Farm", "Maestro Cloud", "Cypress Cloud", "Pact Broker", "PactFlow",
+                        "InfluxDB", "Prometheus", "Grafana"):
+            with self.subTest(service):
+                self.assertIn(service.lower().replace(" ", "-"), text.lower().replace(" ", "-"))
+                self.assertIn(service, readme)
+
+
 class OpenAIPlugin(unittest.TestCase):
     def setUp(self):
         self.files = build_plugin.openai_files()

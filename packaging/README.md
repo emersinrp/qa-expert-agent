@@ -38,7 +38,25 @@ Ask in plain language. The agents answer in the language you write in:
 - The plugin contains instructions only. It has no hooks, no MCP servers, no install scripts and no telemetry, and it stores nothing.
 - The agents run commands in your project, such as the test runner, `git diff` and `gh run view`. Your permission settings apply to each one.
 - `qa-reviewer` and `qa-triage` have no edit tool, but they keep the terminal, and a terminal command can still change files. Their instructions forbid it.
-- The skills contain examples that install testing tools in your project or call services you already use, such as BrowserStack. Those examples read credentials from your own environment variables. Nothing is called unless you ask for that work.
+- The files, test results and CI logs that the agents read can contain personal data, such as a name in a log. The plugin does not look for it, and it does not keep or send any of it to its author.
+- The skills contain examples that install testing tools or call the services listed below. Those examples read credentials from your own environment variables or CI secrets. Nothing is called unless you ask for that work.
+
+### Services the skills can use
+
+Data goes to these services only when you ask for work that needs them, with your own account:
+
+| Service | What the skills use it for | What it receives |
+|---|---|---|
+| GitHub and GitHub Actions | Read CI runs, run tests in CI, publish reports | Workflow files, test reports, screenshots and traces |
+| BrowserStack, Sauce Labs, LambdaTest | Run tests on remote browsers and devices | App and test builds, test traffic, results |
+| Firebase Test Lab, AWS Device Farm, Maestro Cloud | Run mobile tests on remote devices | App and test builds, results |
+| Cypress Cloud | Record and split test runs | Test results, screenshots and videos |
+| Pact Broker, PactFlow | Share contracts between services | Contracts, versions and verification results |
+| InfluxDB, Prometheus, Grafana | Show performance results | Test metrics |
+
+The examples also download tools from their usual sources: npm, PyPI, Maven Central, NuGet, Homebrew, Docker Hub, GitHub Actions and the browser downloads of Playwright and Cypress. The tests themselves call the application you point them at.
+
+Read the [privacy policy](https://github.com/emersinrp/qa-expert-agent/blob/master/PRIVACY.md).
 
 ## Limits
 

@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.4.1] - 2026-12-26
+
+Deixa claro o que o plugin lê e para onde os dados podem ir, como pede o diretório da Anthropic. Os agentes e as skills não mudaram.
+
+### Adicionado
+
+- `PRIVACY.md`: política de privacidade. O projeto não coleta nem guarda nada, mas os agentes leem arquivos e logs que podem conter dados pessoais.
+- O README do plugin lista os serviços que as skills podem usar, o que cada um recebe e de onde os exemplos baixam ferramentas. Antes, só o BrowserStack era citado pelo nome.
+- Links de documentação, suporte e privacidade no `plugin.json`.
+
 ## [0.4.0] - 2026-12-26
 
 Pacotes de plugin para o diretório da Anthropic e para o da OpenAI, e agentes que respondem no idioma de quem pergunta. As skills não mudaram.
