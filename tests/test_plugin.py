@@ -4,6 +4,7 @@ import re
 import struct
 import sys
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -111,6 +112,38 @@ class OpenAIPlugin(unittest.TestCase):
         self.assertLessEqual(len(listing["defaultPrompt"]), 3)
         for prompt in listing["defaultPrompt"]:
             self.assertLessEqual(len(prompt), 128)
+
+    def test_listing_links_are_https_and_match_this_repo(self):
+        """As diretrizes da OpenAI pedem política de privacidade e suporte em todo envio."""
+        listing, repo = self.manifest["interface"], self.manifest["repository"]
+        self.assertEqual(listing["supportURL"], f"{repo}/issues")
+        self.assertTrue(repo.startswith("https://"))
+        path = listing["privacyPolicyURL"].removeprefix(f"{repo}/blob/master/")
+        self.assertTrue((ROOT / path).is_file(), listing["privacyPolicyURL"])
+
+    def test_package_follows_the_submission_rules(self):
+        """https://developers.openai.com/plugins/deploy/submission-errors"""
+        listing = self.manifest["interface"]
+        self.assertEqual(listing["category"], "Developer Tools")
+        self.assertLessEqual(len(self.manifest["keywords"]), 25)
+        self.assertEqual(len(set(listing["defaultPrompt"])), len(listing["defaultPrompt"]))
+        for text in (*listing["defaultPrompt"], *listing["capabilities"], listing["displayName"],
+                     listing["shortDescription"], listing["developerName"]):
+            self.assertRegex(text, r"^\S(?:[^\n@]*\S)?$")
+        self.assertFalse([n for n in self.files if n in (".app.json", ".mcp.json", "mcp.json") or "hooks" in n])
+        names = []
+        for name, data in self.files.items():
+            if name.startswith("skills/"):
+                with self.subTest(name):
+                    self.assertRegex(name, r"^skills/[a-z0-9][a-z0-9-]*/SKILL\.md$")
+                    meta, body = split_frontmatter(data.decode())
+                    names.append(meta["name"])
+                    self.assertTrue(body.strip())
+                    self.assertLessEqual(len(meta["description"]), 1024)
+                    self.assertLessEqual(len(f"{self.manifest['name']}:{meta['name']}"), 64)
+                    invisible = [c for c in meta["description"] if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp")]
+                    self.assertEqual([c for c in invisible if c != "\n"], [])
+        self.assertEqual(len(names), len(set(names)))
 
     def test_logo_is_a_square_png(self):
         for key in ("logo", "composerIcon"):

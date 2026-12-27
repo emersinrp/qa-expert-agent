@@ -17,6 +17,7 @@
     "capabilities": ["Plan and write tests", "Review existing tests", "Investigate CI failures"],
     "websiteURL": "https://github.com/emersinrp/qa-expert-agent",
     "supportURL": "https://github.com/emersinrp/qa-expert-agent/issues",
+    "privacyPolicyURL": "https://github.com/emersinrp/qa-expert-agent/blob/master/PRIVACY.md",
     "defaultPrompt": [
       "Would the tests in this project fail if the code broke?",
       "CI failed. Find out why, with evidence.",

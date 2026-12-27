@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Pacote da OpenAI: link da política de privacidade, exigida nas diretrizes, e testes das regras de envio. O pacote foi instalado no Codex 0.171 e as 17 skills carregaram. O plugin do Claude Code não mudou.
+
 ## [0.4.2] - 2026-12-27
 
 Corrige o motivo da recusa da v0.4.1 pelo diretório da Anthropic.
