@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.4.2] - 2026-12-27
+
+Corrige o motivo da recusa da v0.4.1 pelo diretório da Anthropic.
+
+### Corrigido
+
+- `mobile-tests`: o exemplo de golden test do Flutter citava um arquivo de imagem pelo nome. O diretório não aceita isso em plugin novo que tem ícone. O exemplo agora recebe o caminho por variável.
+
+### Adicionado
+
+- Teste que reprova imagem ou fonte no plugin, além do ícone, e texto que cite arquivo desses tipos.
+
 ## [0.4.1] - 2026-12-26
 
 Deixa claro o que o plugin lê e para onde os dados podem ir, como pede o diretório da Anthropic. Os agentes e as skills não mudaram.

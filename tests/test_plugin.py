@@ -70,6 +70,16 @@ class ClaudePlugin(unittest.TestCase):
                 self.assertIn(service.lower().replace(" ", "-"), text.lower().replace(" ", "-"))
                 self.assertIn(service, readme)
 
+    def test_no_image_or_font_besides_the_icon(self):
+        """O diretório recusa plugin novo com imagem, ou com ícone e texto que cite arquivo de imagem (v0.4.1)."""
+        kinds = r"\.(?:png|jpe?g|gif|svg|webp|ico|bmp|avif|tiff?|woff2?|ttf|otf|eot)\b"
+        icon = ".claude-plugin/icon.png"
+        self.assertEqual([n for n in self.files if re.search(kinds, n, re.I)], [icon])
+        for name, data in self.files.items():
+            if name != icon:
+                with self.subTest(name):
+                    self.assertIsNone(re.search(kinds + r"|data:(?:image|font)/", data.decode(), re.I))
+
 
 class OpenAIPlugin(unittest.TestCase):
     def setUp(self):

@@ -63,7 +63,7 @@ my_app/
 8. ✅ Native UI (permission dialogs, notifications) is out of reach for
    `integration_test`; use Patrol or Maestro for those flows.
 9. ✅ Golden images: `await expectLater(find.byType(MyApp),
-   matchesGoldenFile('home.png'))`.
+   matchesGoldenFile(goldenPath))`, with the path relative to the test file.
 10. ✅ Run on a chosen device: `flutter test integration_test -d <device-id>`
    (list ids with `flutter devices`).
 11. ✅ Use `testWidgets('Title (a11y): action', ...)` — annotate title with
