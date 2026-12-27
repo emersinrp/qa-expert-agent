@@ -94,6 +94,7 @@ qa-expert-agent/
 ├── tests/                  # testes do instalador, do validador, dos agentes e do dashboard
 │   └── behavior/           # casos com modelo real, fora do CI
 ├── CHANGELOG.md
+├── PRIVACY.md              # política de privacidade (em inglês)
 ├── LICENSE                 # MIT
 ├── README.md
 └── _config.yml
