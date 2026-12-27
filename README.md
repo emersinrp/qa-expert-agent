@@ -109,7 +109,7 @@ qa-expert-agent/
 - Uma destas ferramentas: [opencode](https://opencode.ai/go?ref=N7RAC3TFM1), Claude Code, Cursor, GitHub Copilot ou Codex
 - (Opcional, só pra executar os testes gerados) runtimes conforme a stack alvo: Node/k6/Python/JVM/Xcode/Flutter/Android SDK
 
-O agente e as skills são **uma fonte só** pra qualquer ferramenta — muda só **onde** salvar o agente e **qual frontmatter** ele usa; o corpo (skill routing + processo + padrões) é idêntico. As skills (`skills/*/SKILL.md`) são portáveis: em **opencode** e **Claude Code** viram skills nativas; em **Cursor**, **Copilot** e **Codex** você mantém a pasta `skills/` no repo e o agente lê `skills/<nome>/SKILL.md` sob demanda.
+O agente e as skills são **uma fonte só** pra qualquer ferramenta — muda só **onde** salvar o agente e **qual frontmatter** ele usa; o corpo (skill routing + processo + padrões) é idêntico. As skills (`skills/*/SKILL.md`) são portáveis: em **opencode**, **Claude Code** e **Codex** viram skills nativas; em **Cursor** e **Copilot** você mantém a pasta `skills/` no repo e o agente lê `skills/<nome>/SKILL.md` sob demanda.
 
 > Nos snippets abaixo, **«corpo do agente»** = tudo em [`qa-expert.md`](./qa-expert.md) **abaixo** do frontmatter (da linha `You are the **qa-expert**...` até o fim). Só o cabeçalho YAML muda entre ferramentas.
 
@@ -175,7 +175,23 @@ Para o `qa-reviewer` e o `qa-triage`, repita com o cabeçalho em [`agents/claude
 mkdir -p ~/.claude/skills && cp -r skills/* ~/.claude/skills/
 ```
 
-### Cursor, Copilot e Codex
+### Codex
+
+Instale como plugin, direto deste repositório:
+
+```bash
+codex plugin marketplace add emersinrp/qa-expert-agent
+```
+
+```bash
+codex plugin add qa-expert-agent@emersinrp
+```
+
+O Codex carrega as 16 skills, mas não os 3 agentes (testado na versão 0.171). Para revisar testes ou investigar uma falha, peça as skills `test-review` e `flaky-triage`.
+
+Para atualizar, rode `codex plugin marketplace upgrade emersinrp` e repita o segundo comando.
+
+### Cursor e Copilot
 
 Nestas ferramentas só o `qa-expert` é instalado. A revisão e a triagem continuam disponíveis: peça para usar as skills `test-review` e `flaky-triage`.
 
@@ -210,10 +226,6 @@ applyTo: "**"
 
 Alternativa: cole o «corpo do agente» em `.github/copilot-instructions.md` (vale pro repo inteiro, sem frontmatter).
 
-### Codex
-
-Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do projeto (ou `~/.codex/AGENTS.md` global). Cole o «corpo do agente» no `AGENTS.md` e mantenha `skills/` no repo.
-
 ### Resumo
 
 | Ferramenta | Arquivo do agente | Frontmatter | Skills |
@@ -222,7 +234,7 @@ Codex lê `AGENTS.md` — markdown puro, **sem frontmatter** — na raiz do proj
 | **Claude Code** | `~/.claude/agents/*.md` (os 3) | `name` + `description` + `model` | `~/.claude/skills/*` (mesmo `SKILL.md`) |
 | **Cursor** | `.cursor/rules/qa-expert.mdc` | `description` + `alwaysApply: false` | `skills/` no repo (sob demanda) |
 | **Copilot** | `.github/instructions/qa-expert.instructions.md` | `applyTo: "**"` | `skills/` no repo (sob demanda) |
-| **Codex** | `AGENTS.md` (raiz ou `~/.codex/`) | — (markdown puro) | `skills/` no repo (sob demanda) |
+| **Codex** | — (só as skills) | — | nativas, pelo plugin |
 
 ### Exemplos de dispatch
 
