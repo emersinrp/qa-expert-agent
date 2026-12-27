@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [0.4.0] - não lançada
+## [0.4.0] - 2026-12-26
 
 Pacotes de plugin para o diretório da Anthropic e para o da OpenAI, e agentes que respondem no idioma de quem pergunta. As skills não mudaram.
 
