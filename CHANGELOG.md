@@ -6,11 +6,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
-- Pacote da OpenAI: link da política de privacidade, exigida nas diretrizes, e testes das regras de envio. O pacote foi instalado no Codex 0.171 e as 17 skills carregaram. O plugin do Claude Code não mudou.
+- Pacote da OpenAI: link da política de privacidade, exigida nas diretrizes, e testes das regras de envio. O pacote foi instalado no Codex 0.171 e as 17 skills carregaram.
 
 ### Alterado
 
 - README: no Codex, a instalação passa a ser pelo plugin, com dois comandos, no lugar de colar o agente no `AGENTS.md`.
+
+### Corrigido
+
+- README do plugin: a lista de origens de download não citava `jslib.k6.io`, `apt`, `jmeter-plugins.org` e `mcr.microsoft.com`. Os exemplos que usam essas origens não mudaram.
 
 ## [0.4.2] - 2026-12-27
 

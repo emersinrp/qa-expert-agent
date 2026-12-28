@@ -54,7 +54,7 @@ Data goes to these services only when you ask for work that needs them, with you
 | Pact Broker, PactFlow | Share contracts between services | Contracts, versions and verification results |
 | InfluxDB, Prometheus, Grafana | Show performance results | Test metrics |
 
-The examples also download tools from their usual sources: npm, PyPI, Maven Central, NuGet, Homebrew, Docker Hub, GitHub Actions and the browser downloads of Playwright and Cypress. The tests themselves call the application you point them at.
+The examples also download tools from their usual sources: npm, PyPI, Maven Central, NuGet, Homebrew, apt, Docker Hub, the Microsoft container registry (`mcr.microsoft.com`, Playwright image), `jmeter-plugins.org` (JMeter plugins), GitHub Actions and the browser downloads of Playwright and Cypress. Two k6 examples import JavaScript libraries from `jslib.k6.io` when the test runs. The tests themselves call the application you point them at.
 
 Read the [privacy policy](https://github.com/emersinrp/qa-expert-agent/blob/master/PRIVACY.md).
 
